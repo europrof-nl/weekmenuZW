@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --wijn:#641d33; --wijn2:#84264a; --tekst:#3d1422; --creme:#faf6f2; --rand:#ecdcd8;
+    --magenta:#a3245a; --lijn:#e7dcd8; --zacht:#8a6b75; --oranje:#d97a00; --rood:#c62828;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Trebuchet MS", "Lucida Grande", Tahoma, sans-serif; color:var(--tekst); background:var(--creme); }
+
+  /* ── Cabecera ── */
+  .top { background:var(--wijn); color:#fff; padding:22px 24px 72px; }
+  .top-inner { max-width:1200px; margin:0 auto; display:flex; gap:20px; align-items:flex-start; }
+  .top h1 { font-size:40px; margin:0 0 12px; letter-spacing:-.5px; }
+  .logo { width:64px; height:64px; flex:none; border-radius:14px; box-shadow:0 0 0 2px rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.25); }
+  .hint:empty { display:none; }
+  .hint { border-left:3px solid rgba(255,255,255,.75); padding:2px 0 2px 16px; font-size:16px; line-height:1.5; max-width:640px; }
+  #status { position:fixed; right:20px; bottom:20px; z-index:60; font-size:15px; font-weight:bold; background:var(--wijn); color:#fff;
+            padding:10px 16px; border-radius:14px; box-shadow:0 4px 14px rgba(0,0,0,.2); max-width:min(420px, calc(100% - 40px)); }
+  #status:empty { display:none; }
+  .slot { margin-left:auto; border:0; background:rgba(255,255,255,.14); color:#fff; font:inherit; font-weight:bold; font-size:14px;
+          padding:9px 14px; border-radius:14px; cursor:pointer; flex:none; white-space:nowrap; }
+  .slot.open { background:#fff; color:var(--wijn); }
+  .taal { margin-left:8px; display:flex; background:rgba(255,255,255,.14); border-radius:14px; padding:4px; gap:2px; flex:none; }
+  .taal button { border:0; background:none; color:#fff; font:inherit; font-weight:bold; font-size:14px; padding:7px 12px; border-radius:10px; cursor:pointer; }
+  .taal button.actief { background:#fff; color:var(--wijn); }
+
+  /* ── Navegación ── */
+  nav { max-width:1060px; width:calc(100% - 32px); margin:-46px auto 24px; background:#fff; border:1px solid var(--rand); border-radius:22px;
+        padding:10px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:6px; box-shadow:0 6px 20px rgba(100,29,51,.10);
+        position:relative; z-index:2; }
+  nav button { border:0; background:none; padding:12px 8px; font:inherit; font-size:17px; font-weight:bold; color:var(--wijn); cursor:pointer; border-radius:14px; }
+  nav button small { display:block; font-weight:normal; font-size:13px; opacity:.85; margin-top:2px; }
+  nav button.actief { background:var(--wijn2); color:#fff; }
+  nav button:not(.actief):hover { background:#f6ecee; }
+  nav button.cfg { font-size:15px; color:#8a6b75; padding:12px 16px; }
+  nav button.cfg.actief { background:var(--wijn2); color:#fff; }
+  .subnav { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; border-top:1px solid var(--rand); padding-top:8px; margin-top:2px; }
+  .subnav[hidden] { display:none; }
+  .cfgkeuze { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; max-width:900px; margin:10px auto; }
+  .cfgkeuze button { background:#fff; border:1px solid var(--rand); border-radius:20px; padding:28px 22px; cursor:pointer; font:inherit; color:var(--tekst);
+                     display:flex; flex-direction:column; align-items:center; gap:6px; box-shadow:0 2px 10px rgba(100,29,51,.06); }
+  .cfgkeuze button:hover { border-color:var(--wijn2); background:#fdf7f9; }
+  .cfgkeuze .ico { font-size:34px; } .cfgkeuze b { font-size:20px; color:var(--wijn); } .cfgkeuze small { color:#8a6b75; font-size:14px; text-align:center; }
+
+  main { padding:0 16px 60px; max-width:1240px; margin:0 auto; }
+  .paneel { display:none; } .paneel.actief { display:block; }
+
+  /* ── Botones ── */
+  .knop { border:1px solid var(--rand); background:#fff; color:var(--wijn); padding:9px 14px; border-radius:12px; cursor:pointer;
+          font:inherit; font-size:15px; font-weight:bold; }
+  .knop:hover { background:#f6ecee; }
+  .knop.primair { background:var(--wijn2); color:#fff; border-color:var(--wijn2); }
+  .knop.primair:hover { background:var(--wijn); }
+  .knop:disabled { opacity:.4; cursor:default; }
+  input.knop, select.knop { font-weight:normal; color:var(--tekst); }
+  .weekbalk { display:flex; align-items:center; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .weekbalk h2 { font-size:24px; margin:0 10px; color:var(--wijn); min-width:240px; }
+  .slotbadge { background:#efe7ea; color:var(--wijn); font-size:13px; font-weight:bold; border-radius:10px; padding:6px 10px; }
+  details.meer { position:relative; }
+  details.meer summary { list-style:none; } details.meer summary::-webkit-details-marker { display:none; }
+  .meerlijst { position:absolute; right:0; top:calc(100% + 6px); z-index:30; background:#fff; border:1px solid var(--rand); border-radius:14px;
+               box-shadow:0 10px 28px rgba(61,20,34,.16); padding:6px; display:grid; min-width:260px; }
+  .meerlijst button { border:0; background:none; text-align:left; font:inherit; color:var(--tekst); padding:10px 12px; border-radius:10px; cursor:pointer; }
+  .meerlijst button:hover { background:#f6ecee; }
+  .meerlijst small { display:block; color:var(--zacht); font-size:12px; }
+
+  /* ── Vista app: un día ── */
+  .modus-pdf .alleen-app, .modus-app .alleen-pdf { display:none !important; }
+  .dagen { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; background:#fff; border:1px solid var(--rand); border-radius:18px; padding:8px; margin-bottom:14px; }
+  .dagen button { border:0; background:none; font:inherit; color:var(--wijn); cursor:pointer; border-radius:12px; padding:8px 2px; position:relative; }
+  .dagen button b { display:block; font-size:16px; }
+  .dagen button small { display:block; font-size:12px; opacity:.8; margin-top:1px; }
+  .dagen button .vul { display:block; height:4px; border-radius:2px; background:#f1e7e4; margin:5px 10px 0; overflow:hidden; }
+  .dagen button .vul i { display:block; height:100%; background:var(--wijn2); }
+  .dagen button.actief { background:var(--wijn2); color:#fff; }
+  .dagen button.actief .vul { background:rgba(255,255,255,.3); } .dagen button.actief .vul i { background:#fff; }
+  .dagen button.is-vandaag:not(.actief)::after { content:''; position:absolute; left:50%; top:4px; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--wijn2); }
+  .dagkaart { background:#fff; border:1px solid var(--rand); border-radius:22px; padding:22px 26px 14px; box-shadow:0 6px 24px rgba(100,29,51,.07); }
+  .dagkop { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; }
+  .dagkop h3 { margin:0; font-size:24px; color:var(--wijn); }
+  .dagkop .knop { font-size:13px; padding:6px 10px; }
+  .sectie { border:1px solid var(--rand); border-radius:16px; margin:0 0 12px; overflow:hidden; }
+  .skop { padding:8px 14px; display:flex; align-items:baseline; gap:10px; }
+  .skop b { font-size:15px; } .skop small { color:#6b4a55; font-size:13px; }
+  table.dag { width:100%; border-collapse:collapse; }
+  table.dag tr + tr td, table.dag tr + tr th { border-top:1px solid #f1e7e4; }
+  table.dag th { text-align:left; vertical-align:top; padding:12px 12px 10px 14px; width:30%; font-size:15px; color:var(--tekst); }
+  table.dag th small { display:block; font-weight:normal; font-size:12px; color:var(--zacht); margin-top:2px; }
+  table.dag td { padding:6px 12px 6px 0; }
+  .slots { display:grid; gap:4px; }
+  .chips2 { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0; }
+  .achip { font-size:13px; color:var(--magenta); background:#fbf0f5; border-radius:10px; padding:4px 10px; }
+  .dchip { font-size:13px; color:#5a4300; background:#fff6e0; border:1px solid #f1d58f; border-radius:10px; padding:3px 9px; }
+  .dchip b { color:#5a4300; }
+  @media (max-width:640px) {
+    .dagkaart { padding:14px 12px 8px; border-radius:18px; }
+    table.dag th, table.dag td { display:block; width:auto; }
+    table.dag th { padding:10px 12px 2px; } table.dag td { padding:0 12px 10px; border-top:0 !important; }
+    .dagen button b { font-size:14px; } .dagen button small { font-size:10px; }
+  }
+
+  /* ── Casillas (todas las vistas) ── */
+  .cw { position:relative; display:block; }
+  textarea.cel { display:block; width:100%; resize:none; overflow:hidden; border:1px solid transparent; border-radius:8px; background:#fcfaf9;
+                 font:inherit; font-size:15px; color:var(--tekst); padding:6px 52px 6px 8px; line-height:1.3; min-height:32px; }
+  textarea.cel:hover { border-color:var(--rand); }
+  textarea.cel:focus { outline:2px solid var(--wijn2); outline-offset:-1px; background:#fff; }
+  textarea.cel::placeholder { color:#c2b1b7; }
+  textarea.cel.bewaard { background:#e8f5e9; transition:background .8s; }
+  .cw.aangepast textarea.cel { font-style:italic; }
+  .cw.aangepast::before { content:''; position:absolute; top:0; left:0; z-index:1; border-top:8px solid var(--wijn2); border-right:8px solid transparent; border-top-left-radius:6px; }
+  .mk { position:absolute; right:26px; top:6px; display:flex; gap:2px; }
+  .mk i { font-style:normal; font-size:13px; font-weight:bold; cursor:help; line-height:1; padding:2px 3px; border-radius:6px; }
+  .mk .mk-h { color:var(--oranje); background:#fff3e0; }
+  .mk .mk-d { color:var(--rood); background:#fde7e7; }
+  .cw .terug { position:absolute; right:3px; top:4px; border:0; background:#fff; color:var(--wijn2); font-size:14px; line-height:1;
+               cursor:pointer; border-radius:6px; padding:3px 4px; display:none; }
+  .cw.aangepast .terug { display:block; }
+  .legenda { font-size:13px; color:#6b4a55; margin:12px 2px 0; display:flex; align-items:center; gap:6px 16px; flex-wrap:wrap; }
+  .legenda span { display:inline-flex; align-items:center; gap:6px; }
+  .legenda .tri { display:inline-block; width:0; height:0; border-top:9px solid var(--wijn2); border-right:9px solid transparent; }
+  .legenda .mk-h, .legenda .mk-d { font-style:normal; font-weight:bold; padding:1px 4px; border-radius:6px; }
+  .legenda .mk-h { color:var(--oranje); background:#fff3e0; } .legenda .mk-d { color:var(--rood); background:#fde7e7; }
+
+  /* ── Desplegable de sugerencias ── */
+  .keuze { position:fixed; z-index:80; background:#fff; border:1px solid var(--rand); border-radius:14px; box-shadow:0 12px 32px rgba(61,20,34,.2);
+           max-height:330px; overflow:auto; padding:4px; font-size:14px; }
+  .keuze[hidden] { display:none; }
+  .kz-kop { font-size:12px; color:var(--zacht); padding:6px 10px 4px; display:flex; justify-content:space-between; gap:10px; }
+  .kz-i { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 10px; border-radius:10px; cursor:pointer; }
+  .kz-i:hover, .kz-i.actief { background:#f6ecee; }
+  .kz-n { font-weight:bold; color:var(--tekst); }
+  .kz-n mark { background:#fbe3ea; color:inherit; border-radius:3px; }
+  .kz-m { font-size:12px; color:var(--zacht); white-space:nowrap; text-align:right; }
+  .kz-i.recent .kz-n { color:#9b8189; font-weight:normal; }
+  .kz-i.recent .kz-m { color:var(--oranje); }
+  .kz-i.conf .kz-m { color:var(--rood); }
+  .kz-nieuw .kz-n { color:var(--wijn2); }
+  .kz-leeg { color:var(--zacht); padding:10px; }
+  .kz-sep { border-top:1px solid #f1e7e4; margin:4px 6px; }
+
+  /* ── Vista PDF / tabla de semana ── */
+  .scroll { overflow-x:auto; background:#fff; border-radius:16px; border:1px solid var(--rand); padding:12px; box-shadow:0 2px 10px rgba(100,29,51,.05); }
+  .bladkop { display:flex; align-items:baseline; gap:10px; margin:18px 2px 6px; color:var(--wijn); }
+  .bladkop b { font-size:17px; } .bladkop span { color:var(--zacht); font-size:14px; }
+  table.week { border-collapse:collapse; width:100%; min-width:900px; border:2px solid var(--wijn); table-layout:fixed; }
+  table.week td, table.week th { border:1px solid var(--lijn); padding:0; vertical-align:top; }
+  table.week col.lab { width:128px; }
+  table.week th { font-size:13px; padding:3px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  table.week .lab { font-size:12px; padding:4px 6px !important; border-right:2px solid var(--wijn) !important; font-weight:bold; vertical-align:top; }
+  table.week tr.band td { text-align:left; font-weight:bold; font-size:12px; padding:3px 8px; }
+  table.week tr.band td small { font-weight:normal; color:#6b4a55; margin-left:8px; }
+  table.week textarea.cel { border-radius:0; background:transparent; font-size:12.5px; padding:3px 30px 3px 5px; min-height:24px; }
+  table.week .mk { right:16px; top:3px; } table.week .mk i { font-size:11px; padding:1px 2px; }
+  table.week .cw .terug { top:2px; right:1px; font-size:12px; padding:1px 3px; }
+  table.week .auto { font-size:11px; color:var(--magenta); padding:2px 5px 0; line-height:1.25; }
+  table.week .auto.dt { color:#5a4300; }
+  table.week .vandaag { background:#fbf1f4; }
+  table.week tr.act td { background:#fffafc; }
+
+  /* ── Tarjetas, listas, formularios ── */
+  .kaart { background:#fff; border:1px solid var(--rand); border-radius:18px; padding:22px; margin-bottom:16px; box-shadow:0 2px 10px rgba(100,29,51,.05); }
+  .kaart h2 { margin:0 0 6px; font-size:22px; color:var(--wijn); }
+  .uitleg { color:#6b4a55; margin:0 0 16px; font-size:15px; line-height:1.5; }
+  .tabelwrap { overflow-x:auto; }
+  table.lijst { border-collapse:collapse; width:100%; font-size:15px; }
+  table.lijst th { text-align:left; padding:8px 6px; border-bottom:2px solid var(--wijn); color:var(--wijn); white-space:nowrap; font-size:14px; }
+  table.lijst th.sorteer { cursor:pointer; } table.lijst th.sorteer:hover { text-decoration:underline; }
+  table.lijst td { padding:5px 6px; border-bottom:1px solid #f1e7e4; vertical-align:middle; }
+  table.lijst input[type=text], table.lijst input[type=date], table.lijst input[type=time], table.lijst input[type=number], table.lijst select {
+    width:100%; padding:8px; border:1px solid var(--rand); border-radius:10px; font-size:14px; font-family:inherit; color:var(--tekst); background:#fff; }
+  table.lijst input[type=color] { width:44px; height:34px; border:1px solid var(--rand); border-radius:8px; padding:2px; background:#fff; }
+  table.lijst input:focus, table.lijst select:focus { outline:2px solid var(--wijn2); outline-offset:-1px; }
+  table.lijst input[type=checkbox] { width:20px; height:20px; accent-color:var(--wijn2); }
+  table.lijst td.c, table.lijst th.c { text-align:center; }
+  table.lijst td.num { text-align:right; color:#6b4a55; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  table.lijst tr.uit td { opacity:.5; }
+  table.lijst tr.nu td { background:#fff8e8; }
+  table.lijst tr.groep td { background:#faf3f5; font-weight:bold; color:var(--wijn); font-size:13px; padding:6px 8px; }
+  .del { border:0; background:none; color:var(--wijn2); cursor:pointer; font-size:18px; }
+  .pijlen button { border:0; background:none; color:var(--zacht); cursor:pointer; font-size:14px; padding:2px 4px; }
+  .pijlen button:hover { color:var(--wijn); }
+  .acties { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; align-items:center; }
+  .filterbalk { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 14px; }
+  .filterbalk label { display:flex; align-items:center; gap:6px; color:#6b4a55; font-size:14px; }
+  .filterinfo { color:#8a6b75; font-size:14px; }
+  .laden { color:#8a6b75; padding:30px; text-align:center; }
+  .tag { font-size:12px; color:#8a6b75; background:#f6ecee; border-radius:8px; padding:2px 7px; white-space:nowrap; }
+  .tag.groen { background:#e3f1e7; color:#1d6b3a; }
+  .linkje { text-decoration:none; margin-left:4px; }
+  .velden { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px 18px; }
+  .veld { display:flex; flex-direction:column; gap:5px; font-size:14px; color:#6b4a55; }
+  .veld b { color:var(--tekst); font-size:14px; }
+  .veld small { color:var(--zacht); font-size:12px; }
+  .veld input, .veld select { padding:9px; border:1px solid var(--rand); border-radius:10px; font:inherit; font-size:15px; color:var(--tekst); background:#fff; }
+  .pills { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; }
+  .pills button { border:1px solid var(--rand); background:#fff; color:var(--tekst); border-radius:999px; padding:7px 15px; font:inherit; font-size:14px; cursor:pointer; }
+  .pills button.actief { background:var(--wijn); border-color:var(--wijn); color:#fff; font-weight:bold; }
+  .pills button.nu:not(.actief) { border-color:var(--wijn2); color:var(--wijn2); font-weight:bold; }
+  .noot { margin:0 0 12px; padding:9px 12px; background:#fff6e0; border:1px solid #f1d58f; border-radius:10px; font-size:14px; color:#5a4300; }
+
+  /* ── PIN, ventanas ── */
+  .pin-achter { position:fixed; inset:0; background:rgba(40,10,20,.45); display:none; align-items:center; justify-content:center; z-index:70; padding:16px; }
+  .pin-achter.zicht { display:flex; }
+  .pin-kaart { background:#fff; border-radius:20px; padding:24px; width:100%; max-width:320px; box-shadow:0 20px 50px rgba(0,0,0,.25); text-align:center; }
+  .pin-kaart h3 { margin:0 0 6px; color:var(--wijn); font-size:22px; }
+  .pin-kaart p { margin:0 0 14px; color:#6b4a55; font-size:14px; }
+  .pin-kaart input { width:100%; font:inherit; font-size:28px; letter-spacing:12px; text-align:center; padding:10px; border:1px solid var(--rand); border-radius:12px; color:var(--wijn); }
+  .pin-fout { color:#b00020; font-size:14px; min-height:20px; margin:8px 0 4px; }
+  .pin-kaart .acties { justify-content:center; }
+  .venster { background:#fff; border-radius:20px; padding:22px 24px; width:100%; max-width:760px; max-height:calc(100vh - 32px); overflow:auto; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+  .venster h3 { margin:0 0 8px; color:var(--wijn); font-size:22px; }
+  .venster .acties { justify-content:flex-end; position:sticky; bottom:-22px; background:#fff; padding:12px 0 2px; }
+  .vinkjes { display:flex; flex-wrap:wrap; gap:6px 14px; margin:6px 0 14px; }
+  .vinkjes label { display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer; }
+  .vinkjes input { accent-color:var(--wijn2); width:17px; height:17px; }
+  .vsub { font-weight:bold; color:var(--wijn); font-size:14px; margin:6px 0 2px; }
+  .pin-zone.dicht { cursor:pointer; }
+  .pin-zone.dicht input, .pin-zone.dicht select, .pin-zone.dicht button, .pin-zone.dicht textarea { pointer-events:none; }
+  .pin-zone input:disabled, .pin-zone select:disabled { opacity:1; color:var(--tekst); -webkit-text-fill-color:var(--tekst); background:#fff; }
+  #editbalk { position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:40; background:#c62828; color:#fff; font-weight:bold;
+             border-radius:999px; padding:8px 8px 8px 18px; display:flex; align-items:center; gap:12px; box-shadow:0 6px 18px rgba(0,0,0,.25); font-size:15px; }
+  #editbalk[hidden] { display:none; }
+  #editbalk button { border:0; background:#fff; color:#c62828; font:inherit; font-weight:bold; border-radius:999px; padding:7px 14px; cursor:pointer; }
+
+  @media (max-width:640px) {
+    .top { padding:16px 16px 64px; } .top h1 { font-size:28px; }
+    nav { grid-template-columns:repeat(3,minmax(0,1fr)) auto; margin-top:-40px; padding:8px; gap:4px; }
+    nav button { font-size:14px; padding:10px 4px; } nav button small, nav .cfglbl { display:none; }
+    .top-inner { flex-wrap:wrap; gap:10px; } .top-inner > div:first-of-type { flex-basis:100%; order:2; } .logo { width:44px; height:44px; border-radius:10px; order:1; } .slot { margin-left:0; order:1; } .taal { order:1; margin-left:auto; }
+    .weekbalk h2 { min-width:0; font-size:20px; }
+  }
+
+  .printkop { display:none; }
+  @media print {
+    * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    .top, nav, .weekbalk, .legenda, #status, #editbalk, .alleen-app, .bladkop { display:none !important; }
+    .alleen-pdf { display:block !important; }
+    body { background:#fff; } main { padding:0; max-width:none; }
+    .printblad { page-break-after:always; break-after:page; }
+    .printblad:last-child { page-break-after:auto; break-after:auto; }
+    .printkop { display:flex; align-items:baseline; gap:10px; font-size:13px; color:var(--wijn); margin:0 0 4px; }
+    .printkop b { font-size:15px; }
+    .scroll { overflow:visible; border:0; padding:0; box-shadow:none; border-radius:0; }
+    table.week { min-width:0; page-break-inside:avoid; }
+    table.week col.lab { width:96px; }
+    table.week .vandaag { background:#fff !important; }
+    table.week textarea.cel { font-size:11px; padding:1px 3px; min-height:0; font-style:normal !important; }
+    table.week textarea.cel::placeholder { color:transparent; }
+    .mk, .terug, .cw::before { display:none !important; }
+    @page { size:A4 landscape; margin:7mm; }
+  }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-inner">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700" class="logo" aria-label="Weekmenu" role="img">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#84264a"/><stop offset="1" stop-color="#641d33"/></linearGradient>
+  <filter id="sch" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="2" dy="4" stdDeviation="4" flood-color="#2a0812" flood-opacity=".45"/></filter>
+</defs>
+<rect class="logo" aria-label="Weekmenu" role="img" fill="url(#bg)"/>
+<g filter="url(#sch)">
+  <path transform="translate(58 330)" fill="#fbf6f1" d="M21.538 0.0 4.984 -102.884H20.648L31.328 -27.055999999999997L45.034 -102.884H59.629999999999995L73.336 -27.412L84.01599999999999 -102.884H99.67999999999999L82.592 0.0H66.572L52.51 -72.624L38.626 0.0Z M140.756 1.424Q128.652 1.424 122.066 -3.293Q115.48 -8.01 112.899 -17.177Q110.318 -26.343999999999998 110.318 -39.693999999999996V-63.19Q110.318 -76.896 112.988 -85.97399999999999Q115.658 -95.05199999999999 122.333 -99.67999999999999Q129.008 -104.30799999999999 140.756 -104.30799999999999Q153.75 -104.30799999999999 159.891 -98.96799999999999Q166.03199999999998 -93.628 167.98999999999998 -83.571Q169.94799999999998 -73.514 169.94799999999998 -59.452V-51.086H129.364V-30.438Q129.364 -24.208 130.52100000000002 -20.291999999999998Q131.678 -16.375999999999998 134.25900000000001 -14.506999999999998Q136.84 -12.638 140.934 -12.638Q145.206 -12.638 147.43099999999998 -14.684999999999999Q149.656 -16.732 150.457 -20.558999999999997Q151.258 -24.386 151.258 -29.548V-35.778H169.76999999999998V-31.862Q169.76999999999998 -16.375999999999998 163.184 -7.475999999999999Q156.598 1.424 140.756 1.424ZM129.364 -61.41H151.258V-70.666Q151.258 -77.074 150.546 -81.435Q149.834 -85.79599999999999 147.609 -88.02099999999999Q145.38400000000001 -90.246 140.578 -90.246Q135.95 -90.246 133.547 -88.10999999999999Q131.144 -85.97399999999999 130.25400000000002 -80.901Q129.364 -75.828 129.364 -66.928Z M213.69400000000002 1.424Q201.59 1.424 195.00400000000002 -3.293Q188.418 -8.01 185.837 -17.177Q183.256 -26.343999999999998 183.256 -39.693999999999996V-63.19Q183.256 -76.896 185.926 -85.97399999999999Q188.596 -95.05199999999999 195.27100000000002 -99.67999999999999Q201.946 -104.30799999999999 213.69400000000002 -104.30799999999999Q226.688 -104.30799999999999 232.829 -98.96799999999999Q238.97 -93.628 240.928 -83.571Q242.886 -73.514 242.886 -59.452V-51.086H202.302V-30.438Q202.302 -24.208 203.459 -20.291999999999998Q204.616 -16.375999999999998 207.197 -14.506999999999998Q209.77800000000002 -12.638 213.872 -12.638Q218.144 -12.638 220.369 -14.684999999999999Q222.594 -16.732 223.39499999999998 -20.558999999999997Q224.196 -24.386 224.196 -29.548V-35.778H242.708V-31.862Q242.708 -16.375999999999998 236.122 -7.475999999999999Q229.536 1.424 213.69400000000002 1.424ZM202.302 -61.41H224.196V-70.666Q224.196 -77.074 223.48399999999998 -81.435Q222.772 -85.79599999999999 220.547 -88.02099999999999Q218.322 -90.246 213.51600000000002 -90.246Q208.888 -90.246 206.485 -88.10999999999999Q204.082 -85.97399999999999 203.192 -80.901Q202.302 -75.828 202.302 -66.928Z M258.50800000000004 -0.178V-144.358H277.55400000000003V-58.384L305.322 -102.884H325.25800000000004L301.05 -62.656L324.54600000000005 0.0H305.5L286.276 -52.687999999999995L277.55400000000003 -39.516V-0.178Z"/>
+  <path transform="translate(58 520)" fill="#fbf6f1" d="M9.612 0.0V-102.884H27.233999999999998V-93.094Q32.396 -98.96799999999999 38.626 -101.816Q44.855999999999995 -104.664 51.442 -104.664Q57.138 -104.664 61.67699999999999 -101.816Q66.216 -98.96799999999999 68.17399999999999 -91.67Q73.692 -98.434 80.189 -101.549Q86.68599999999999 -104.664 93.806 -104.664Q98.78999999999999 -104.664 102.88399999999999 -102.261Q106.978 -99.85799999999999 109.47 -94.607Q111.96199999999999 -89.356 111.96199999999999 -80.812V0.0H94.518V-79.566Q94.518 -87.042 92.115 -89.62299999999999Q89.71199999999999 -92.204 85.618 -92.204Q81.702 -92.204 77.43 -89.97899999999998Q73.158 -87.75399999999999 69.598 -83.838V0.0H52.153999999999996V-79.566Q52.153999999999996 -87.042 49.751 -89.62299999999999Q47.348 -92.204 43.254 -92.204Q39.338 -92.204 35.155 -89.97899999999998Q30.971999999999998 -87.75399999999999 27.233999999999998 -83.838V0.0Z M157.132 1.424Q145.028 1.424 138.442 -3.293Q131.856 -8.01 129.27499999999998 -17.177Q126.69399999999999 -26.343999999999998 126.69399999999999 -39.693999999999996V-63.19Q126.69399999999999 -76.896 129.36399999999998 -85.97399999999999Q132.034 -95.05199999999999 138.709 -99.67999999999999Q145.384 -104.30799999999999 157.132 -104.30799999999999Q170.12599999999998 -104.30799999999999 176.267 -98.96799999999999Q182.408 -93.628 184.36599999999999 -83.571Q186.32399999999998 -73.514 186.32399999999998 -59.452V-51.086H145.73999999999998V-30.438Q145.73999999999998 -24.208 146.897 -20.291999999999998Q148.054 -16.375999999999998 150.635 -14.506999999999998Q153.216 -12.638 157.31 -12.638Q161.582 -12.638 163.807 -14.684999999999999Q166.03199999999998 -16.732 166.83299999999997 -20.558999999999997Q167.634 -24.386 167.634 -29.548V-35.778H186.146V-31.862Q186.146 -16.375999999999998 179.56 -7.475999999999999Q172.974 1.424 157.132 1.424ZM145.73999999999998 -61.41H167.634V-70.666Q167.634 -77.074 166.92199999999997 -81.435Q166.20999999999998 -85.79599999999999 163.98499999999999 -88.02099999999999Q161.76 -90.246 156.954 -90.246Q152.326 -90.246 149.923 -88.10999999999999Q147.51999999999998 -85.97399999999999 146.63 -80.901Q145.73999999999998 -75.828 145.73999999999998 -66.928Z M201.59 0.0V-102.884H220.636V-92.738Q225.798 -97.544 232.02800000000002 -100.92599999999999Q238.258 -104.30799999999999 245.734 -104.30799999999999Q251.964 -104.30799999999999 255.257 -101.10399999999998Q258.55 -97.89999999999999 259.885 -93.094Q261.22 -88.288 261.22 -83.304V0.0H242.174V-77.786Q242.174 -83.304 240.572 -86.33Q238.97 -89.356 233.986 -89.356Q230.782 -89.356 227.311 -87.487Q223.84 -85.618 220.636 -82.948V0.0Z M292.50600000000003 1.424Q286.454 1.424 283.072 -1.78Q279.69 -4.984 278.355 -9.79Q277.02 -14.596 277.02 -19.58V-102.884H296.06600000000003V-25.276Q296.06600000000003 -19.758 297.668 -16.643Q299.27 -13.527999999999999 304.254 -13.527999999999999Q307.458 -13.527999999999999 310.929 -15.396999999999998Q314.4 -17.266 317.604 -19.936V-102.884H336.65V0.0H317.604V-10.145999999999999Q312.62 -5.34 306.30100000000004 -1.958Q299.982 1.424 292.50600000000003 1.424Z"/>
+  <rect x="62" y="566" width="340.44" height="7" rx="3.5" fill="#fbf6f1" opacity=".85"/>
+  <g fill="#fbf6f1">
+  <circle cx="576" cy="96" r="25"/><circle cx="624" cy="96" r="25"/><circle cx="600" cy="80" r="29"/>
+  <rect x="566" y="96" width="68" height="44" rx="4"/>
+</g>
+<path d="M566 124 h68" stroke="#7a1d3c" stroke-width="4"/>
+  <rect x="573.0" y="162" width="54" height="54" rx="11" fill="#fbf6f1" stroke="#fbf6f1" stroke-width="6"/><path d="M586 190 l10 11 l20 -23" fill="none" stroke="#7a1d3c" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="573.0" y="246" width="54" height="54" rx="11" fill="#fbf6f1" stroke="#fbf6f1" stroke-width="6"/><path d="M586 274 l10 11 l20 -23" fill="none" stroke="#7a1d3c" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="573.0" y="330" width="54" height="54" rx="11" fill="#fbf6f1" stroke="#fbf6f1" stroke-width="6"/><path d="M586 358 l10 11 l20 -23" fill="none" stroke="#7a1d3c" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="573.0" y="414" width="54" height="54" rx="11" fill="none" stroke="#fbf6f1" stroke-width="6"/><rect x="573.0" y="498" width="54" height="54" rx="11" fill="none" stroke="#fbf6f1" stroke-width="6"/>
+</g>
+</svg>
+    <div>
+      <h1 id="paginatitel"></h1>
+      <div class="hint" id="hint"></div>
+    </div>
+    <button class="slot" id="slotknop" onclick="wisselSlot()"></button>
+    <div class="taal" role="group" aria-label="Taal / Idioma">
+      <button data-lang="nl" class="actief">NL</button>
+      <button data-lang="es">ES</button>
+    </div>
+  </div>
+</div>
+<div id="status"></div>
+<div id="editbalk" hidden><span data-i="editbalk"></span><button onclick="bloquear()" data-i="sluit_knop"></button></div>
+
+<div class="pin-achter" id="pinvenster">
+  <div class="pin-kaart">
+    <h3 data-i="pin_titel"></h3>
+    <p data-i="pin_uitleg"></p>
+    <input type="password" id="pininput" inputmode="numeric" autocomplete="off" maxlength="8">
+    <div class="pin-fout" id="pinfout"></div>
+    <div class="acties">
+      <button class="knop" onclick="sluitPin(false)" data-i="annuleren"></button>
+      <button class="knop primair" onclick="controleerPin()">OK</button>
+    </div>
+  </div>
+</div>
+<div class="pin-achter" id="venster"><div class="venster"><h3 id="vtitel"></h3><div id="vinhoud"></div><div class="acties" id="vacties"></div></div></div>
+<div class="keuze" id="keuze" hidden></div>
+
+<nav>
+  <button data-p="menu" class="actief"><span data-i="nav_menu"></span><small data-i="nav_menu_s"></small></button>
+  <button data-p="gerechten"><span data-i="nav_ger"></span><small data-i="nav_ger_s"></small></button>
+  <button data-p="dieten"><span data-i="nav_dieet"></span><small data-i="nav_dieet_s"></small></button>
+  <button class="cfg" id="cfgknop" data-p="config"><span>⚙</span> <span class="cfglbl" data-i="nav_cfg"></span><small data-i="nav_cfg_s"></small></button>
+  <div class="subnav" id="subnav" hidden>
+    <button data-p="rotatie"><span data-i="nav_rot"></span><small data-i="nav_rot_s"></small></button>
+    <button data-p="kalender"><span data-i="nav_kal"></span><small data-i="nav_kal_s"></small></button>
+    <button data-p="instellingen"><span data-i="nav_inst"></span><small data-i="nav_inst_s"></small></button>
+  </div>
+</nav>
+
+<main>
+  <!-- ADMINISTRACIÓN (elegir) -->
+  <section id="p-config" class="paneel">
+    <div class="cfgkeuze">
+      <button onclick="naarScherm('rotatie')"><span class="ico">🔁</span><b data-i="nav_rot"></b><small data-i="cfg_rot_s"></small></button>
+      <button onclick="naarScherm('kalender')"><span class="ico">📅</span><b data-i="nav_kal"></b><small data-i="cfg_kal_s"></small></button>
+      <button onclick="naarScherm('instellingen')"><span class="ico">🛠️</span><b data-i="nav_inst"></b><small data-i="cfg_inst_s"></small></button>
+    </div>
+  </section>
+
+  <!-- MENÚ SEMANAL -->
+  <section id="p-menu" class="paneel actief modus-pdf">
+    <div class="weekbalk">
+      <button class="knop" onclick="verschuif(-7)" aria-label="◀">◀</button>
+      <button class="knop" onclick="laadWeek(VANDAAG)" data-i="vandaag"></button>
+      <button class="knop" onclick="verschuif(7)" aria-label="▶">▶</button>
+      <h2 id="weektitel"></h2>
+      <span class="slotbadge" id="rotbadge" hidden></span>
+      <input type="date" id="kiesdatum" class="knop" onchange="if(this.value)laadWeek(this.value)">
+      <span style="flex:1"></span>
+      <button class="knop primair" onclick="metPin(openAanvullen)" data-i="aanvullen"></button>
+      <details class="meer" id="meer">
+        <summary class="knop" data-i="meer"></summary>
+        <div class="meerlijst">
+          <button onclick="sluitMeer();metPin(openKopieer)"><span data-i="kop_titel"></span><small data-i="kop_s"></small></button>
+          <button onclick="sluitMeer();metPin(openNaarRot)"><span data-i="nr_titel"></span><small data-i="nr_s"></small></button>
+          <button onclick="sluitMeer();metPin(herstelWeek)"><span data-i="herstel_week"></span><small data-i="herstel_s"></small></button>
+        </div>
+      </details>
+      <button class="knop alleen-app" onclick="zetModus('pdf')" data-i="pdf_weergave"></button>
+      <button class="knop alleen-pdf" onclick="zetModus('app')" data-i="app_weergave"></button>
+      <button class="knop primair alleen-pdf" onclick="window.print()" data-i="afdrukken"></button>
+    </div>
+    <div class="alleen-app"><div id="appweek" class="laden"></div></div>
+    <div class="alleen-pdf" id="pdfweek"></div>
+    <p class="legenda" id="legenda"></p>
+  </section>
+
+  <!-- PLATOS -->
+  <section id="p-gerechten" class="paneel">
+    <div class="kaart">
+      <p class="uitleg" data-i="ger_uitleg"></p>
+      <div class="filterbalk">
+        <input type="search" id="gzoek" class="knop" style="min-width:220px" oninput="tekenGerechten()">
+        <select id="gcat" class="knop" onchange="tekenGerechten()"></select>
+        <label><input type="checkbox" id="ginactief" onchange="tekenGerechten()"> <span data-i="toon_inactief"></span></label>
+        <span class="filterinfo" id="ginfo"></span>
+        <span style="flex:1"></span>
+        <span class="pin-zone"><button class="knop primair" onclick="nieuwGerecht()" data-i="nieuw_gerecht"></button></span>
+      </div>
+      <div class="pin-zone tabelwrap"><table class="lijst" id="gtabel"></table></div>
+    </div>
+  </section>
+
+  <!-- DIETAS -->
+  <section id="p-dieten" class="paneel">
+    <div class="kaart">
+      <p class="uitleg" data-i="dieet_uitleg"></p>
+      <div class="filterbalk"><label><input type="checkbox" id="dafgelopen" onchange="filterDieten()"> <span data-i="toon_afgelopen"></span></label><span class="filterinfo" id="dinfo"></span></div>
+      <div class="pin-zone">
+        <div class="tabelwrap"><table class="lijst"><thead><tr id="dkop"></tr></thead><tbody id="drijen"></tbody></table></div>
+        <div class="acties">
+          <button class="knop" onclick="dieetRij({wm:true,bm:true,ontbijt:true,van:VANDAAG})" data-i="dieet_toevoegen"></button>
+          <button class="knop primair" onclick="metPin(bewaarDieten)" data-i="opslaan"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROTACIÓN -->
+  <section id="p-rotatie" class="paneel">
+    <div class="kaart">
+      <p class="uitleg" data-i="rot_uitleg"></p>
+      <p class="noot" id="rotinfo"></p>
+      <div class="pills" id="rotpills"></div>
+      <div id="rottabel"><div class="laden"></div></div>
+    </div>
+  </section>
+
+  <!-- CALENDARIO -->
+  <section id="p-kalender" class="paneel">
+    <div class="kaart">
+      <p class="uitleg" data-i="kal_uitleg"></p>
+      <p class="noot" id="kalextern" hidden></p>
+      <div class="pin-zone" id="kalzone">
+        <div class="tabelwrap"><table class="lijst"><thead><tr id="kalkop"></tr></thead><tbody id="kalrijen"></tbody></table></div>
+        <div class="acties" id="kalacties">
+          <button class="knop" onclick="kalRij({})" data-i="act_toevoegen"></button>
+          <button class="knop" onclick="metPin(() => $('kalbestand').click())" data-i="kal_import"></button>
+          <input type="file" id="kalbestand" accept=".xlsx,.xls,.csv" hidden data-altijd="1" onchange="importeerKal(this)">
+          <button class="knop primair" onclick="metPin(bewaarKal)" data-i="opslaan"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIGURACIÓN -->
+  <section id="p-instellingen" class="paneel">
+    <div class="pin-zone" id="instzone"><div id="instinhoud"><div class="laden"></div></div></div>
+  </section>
+</main>
+
+<script>
+/* ───────────── Textos NL / ES ───────────── */
+const TXT = {
+  nl: {
+    nav_menu:'Weekmenu', nav_menu_s:'per week', nav_ger:'Gerechten', nav_ger_s:'bibliotheek', nav_dieet:'Diëten', nav_dieet_s:'per periode',
+    nav_cfg:'Beheer', nav_cfg_s:'rotatie, kalender, instellingen', nav_rot:'Rotatiemenu', nav_rot_s:'vaste weken', nav_kal:'Kalender', nav_kal_s:'activiteiten',
+    nav_inst:'Instellingen', nav_inst_s:'rijen, secties, PIN',
+    cfg_rot_s:'Het menu dat elke paar weken terugkomt', cfg_kal_s:'Activiteiten van het huis', cfg_inst_s:'Rijen, secties, categorieën en meer',
+    hint_menu:'', hint_ger:'Alle gerechten die in de keuzelijsten verschijnen.', hint_dieet:'Ze verschijnen automatisch op de juiste dagen in het menu.',
+    hint_config:'Kies wat je wilt doen.', hint_rotatie:'Vul één keer de weken in; daarna vullen de weken zich vanzelf.', hint_kalender:'De activiteiten verschijnen in roze bovenaan elke dag.',
+    hint_instellingen:'Pas de app aan jullie keuken aan.',
+    vandaag:'Vandaag', aanvullen:'✨ Aanvullen', meer:'⋯ Meer', pdf_weergave:'PDF-weergave', app_weergave:'App-weergave', afdrukken:'Afdrukken',
+    kop_titel:'⧉ Kopieer een andere week', kop_s:'Neem het menu van een vorige week over',
+    nr_titel:'🔁 Bewaar als rotatieweek', nr_s:'Deze week komt dan automatisch terug',
+    herstel_week:'↺ Wis handmatige wijzigingen', herstel_s:'Terug naar het rotatiemenu',
+    week:'Week', rotweek:(n, N) => `Rotatieweek ${n} van ${N}`,
+    dagen:['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'], dagenKort:['Ma','Di','Wo','Do','Vr','Za','Zo'],
+    maanden:['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'],
+    maandenKort:['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'],
+    laden:'Laden…', bezig:'Bezig…', opgeslagen:'Opgeslagen ✓', fout:'Fout', terug:'Terug naar het rotatiemenu', teruggezet:'Terug naar rotatie ✓',
+    notitie:'notitie…', niets:'—', leeg_maken:'✕ Leegmaken', nieuw_ger:(q, c) => `➕ “${q}” toevoegen` + (c ? ` aan ${c}` : ''), nieuw_ger_s:'nieuw gerecht',
+    geen_ger: c => `Nog geen gerechten${c ? ' in ' + c : ''}. Typ een naam om er een toe te voegen.`, eerder_gebruikt:'eerder gebruikt',
+    nooit:'nog nooit', geleden: n => n === 0 ? 'vandaag' : n === 1 ? 'gisteren' : `${n} d geleden`, over: n => n === 1 ? 'morgen' : `over ${n} d`,
+    herhaal:(d, n) => `Ook op ${d} (${n} ${n === 1 ? 'dag' : 'dagen'} ertussen)`, vermijd:'Vermijden', past_niet:'past niet bij',
+    legenda: n => `<span><i class="tri"></i>Met de hand aangepast (↺ terug naar rotatie)</span><span><i class="mk-h">↻</i>Ook binnen ${n} dagen</span><span><i class="mk-d">⚠</i>Botst met een dieet</span>`,
+    pin_titel:'PIN', pin_uitleg:'Voer de PIN in om te bewerken.', pin_fout:'Verkeerde PIN', annuleren:'Annuleren',
+    slot_dicht:'🔒 Bewerken', slot_open:'🔓 Vergrendelen', edicion_cerrada:'🔒 Bewerken afgesloten', editbalk:'✏️ Bewerken staat open', sluit_knop:'🔒 Afsluiten',
+    geen_wijz:'Deze week heeft geen handmatige wijzigingen', vraag_herstel: n => `Alle ${n} handmatige wijziging(en) van deze week worden gewist. De week wordt weer zoals het rotatiemenu. Doorgaan?`, hersteld:'Week terug naar het rotatiemenu ✓',
+    av_titel:'✨ Menu automatisch aanvullen', av_uitleg: n => `Ik zoek voor elk <b>leeg</b> vakje een gerecht uit de bibliotheek dat al lang niet gegeven is (niet binnen ${n} dagen), past bij de diëten van die dag en nog niet in de week staat. Je ziet eerst een voorstel; je kunt alles nog veranderen.`,
+    av_dagen:'Welke dagen?', av_rijen:'Welke rijen?', av_maak:'Voorstel maken', av_geen:'geen geschikt gerecht', av_toepassen: n => `Toepassen (${n})`, av_klaar: n => `${n} vakjes aangevuld ✓`,
+    av_niets:'Er zijn geen lege vakjes voor deze keuze.', av_terug:'← Terug', av_voorstel:'Voorstel', av_dag:'Dag', av_rij:'Rij', av_nogeen:'Geen gerechten in de bibliotheek voor deze categorieën.',
+    kop_uitleg:'Het menu van de gekozen week wordt naar deze week gekopieerd. Wat nu in deze week staat, wordt vervangen (activiteiten en diëten niet).', kop_bron:'Kopieer van de week van',
+    kop_vorige:'Vorige week', kop_rot: n => `${n} weken terug`, kop_jaar:'Een jaar terug', kop_doe:'Kopiëren', gekopieerd:'Week gekopieerd ✓',
+    nr_uitleg:'Het menu van deze week wordt de vaste inhoud van de gekozen rotatieweek. Alle weken met dat rotatienummer krijgen dit menu automatisch (met de hand aangepaste vakjes blijven staan).', nr_kies:'Rotatieweek',
+    nr_doe:'Opslaan als rotatieweek', nr_klaar: n => `Opgeslagen als rotatieweek ${n} ✓`,
+    ger_uitleg:'Hier staan alle gerechten. Ze verschijnen als keuze in het menu, per categorie, met het eerst de gerechten die het langst niet gegeven zijn. Een nieuw gerecht dat je in het menu typt, komt hier vanzelf bij. Tags (bv. <i>gluten, lactose, vis, varkensvlees</i>) worden vergeleken met de diëten.',
+    zoek:'Zoeken…', alle_cat:'Alle categorieën', geen_cat:'(zonder categorie)', toon_inactief:'Toon inactieve', nieuw_gerecht:'+ Nieuw gerecht',
+    gkop:{ naam:'Naam', cat:'Categorie', tags:'Tags', notitie:'Notitie / recept', n:'Keer', laatst:'Laatst', volgende:'Gepland', actief:'Actief' },
+    n_ger: n => n + (n === 1 ? ' gerecht' : ' gerechten'), vraag_hernoem:(o, n, k) => `“${o}” staat ${k}× in de menu’s. Ook daar hernoemen naar “${n}”?`,
+    vraag_weg_ger: n => `“${n}” uit de bibliotheek verwijderen? (In oude menu’s blijft het staan.)`, verwijderd:'Verwijderd ✓', tags_ph:'gluten, lactose…', dubbel:'Dit gerecht bestaat al',
+    dieet_uitleg:'Elke regel is één dieet met een periode. Op die dagen verschijnt het in het menu (bij de maaltijden die je aanvinkt). Bij <b>Vermijden</b> zet je trefwoorden (bv. <i>kaas, room, gluten</i>): als een gerecht of zijn tags dat woord bevat, krijgt het een ⚠ in het menu.',
+    toon_afgelopen:'Toon afgelopen diëten', dieet_toevoegen:'+ Dieet toevoegen', opslaan:'Opslaan', dieet_opgeslagen:'Diëten opgeslagen ✓',
+    dkop:['Naam / nr','Wat is het dieet?','Vermijden','Van','Tot','WM','BM','Ontbijt',''], vermijd_ph:'kaas, room…', actief_nu:'nu actief', afgelopen:'afgelopen', n_dieet: n => `${n} actief vandaag`,
+    rot_uitleg:'Het rotatiemenu is het menu dat steeds terugkomt. Elke week in het weekmenu krijgt automatisch de inhoud van haar rotatieweek; wat je daar met de hand verandert, blijft altijd staan. Tip: maak een goede week in het weekmenu en kies <b>⋯ Meer ▸ Bewaar als rotatieweek</b>.',
+    rot_info:(s, N, k) => `Rotatie van <b>${N} weken</b>, rotatieweek 1 begint op <b>${s}</b>.` + (k ? ` Deze week is <b>rotatieweek ${k}</b>.` : ''), rot_geen:'Er is nog geen startdatum voor de rotatie. Stel die in bij Instellingen.',
+    kal_uitleg:'Deze activiteiten verschijnen in roze bovenaan elke dag, bij het huis dat je kiest. Heb je een nieuwe export van de kalender (bv. <i>CDR_ZW_ALL_….xlsx</i>)? Importeer hem met de knop hieronder. Eén dag? Laat “Einddatum” leeg. Schoolvakanties (zonder Org.) worden niet getoond.',
+    kal_kop:['Begindatum','Begintijd','Einddatum','Eindtijd','Activiteit','Org.','Huis',''], act_toevoegen:'+ Activiteit toevoegen', kal_opgeslagen:'Kalender opgeslagen ✓',
+    kal_extern:'Deze kalender komt uit een andere spreadsheet (bv. de Planning-app). Wijzig de activiteiten daar; hier zie je ze alleen.', huis_std: h => `Standaard (${h})`, huis_alle:'Alle huizen',
+    inst_alg:'Algemeen', inst_titel:'Titel', inst_paginas:'Naam blad 1 / blad 2', inst_paginas_s:'Bij afdrukken komt elk blad op een eigen pagina',
+    inst_herhaal:'Waarschuwing bij herhaling (dagen)', inst_herhaal_s:'0 = geen waarschuwing', inst_rot_weken:'Rotatie: aantal weken', inst_rot_start:'Rotatie: maandag van week 1',
+    inst_huizen:'Huizen', inst_huizen_s:'gescheiden door komma’s', inst_cats:'Categorieën van gerechten', inst_negeer:'Geen gerecht', inst_negeer_s:'teksten zoals “nvt”, “idem” die niet in de bibliotheek komen', inst_kalid:'Kalender uit andere spreadsheet', inst_kalid_s:'URL of ID (leeg = de Kalender van deze app)',
+    inst_kalhuis:'Activiteiten zonder huis horen bij', inst_vak:'Schoolvakanties tonen', inst_pin:'Nieuwe PIN', inst_pin_s:'leeg = PIN blijft hetzelfde',
+    inst_secties:'Secties', inst_secties_s:'Groepen van rijen, met hun eigen kleur en tijd. De maaltijd bepaalt welke diëten erbij horen.',
+    inst_rijen:'Rijen', inst_rijen_s:'Elke rij van het menu. <b>Gerecht</b> = keuzelijst uit de bibliotheek · <b>Tekst</b> = vrije tekst (met eerdere teksten als keuze) · <b>Activiteit</b> en <b>Dieet</b> = vullen zichzelf, met ruimte voor een notitie. Bij <b>Import</b> staan de namen van de rij in de oude spreadsheet (gescheiden door |).',
+    sec_kop:['Naam','ES','Tijd','Kleur','Maaltijd',''], rij_kop:['Naam','ES','Sectie','Soort','Categorie / huis','Vakjes','Blad','Tonen','Import',''],
+    soorten:{ gerecht:'Gerecht', tekst:'Tekst', activiteit:'Activiteit', dieet:'Dieet' }, maaltijd:{ '':'—', wm:'Warme maaltijd', bm:'Broodmaaltijd', ontbijt:'Ontbijt' },
+    sec_toevoegen:'+ Sectie', rij_toevoegen:'+ Rij', inst_opgeslagen:'Instellingen opgeslagen ✓', inst_standaard:'Standaardinstellingen', vraag_standaard:'Alle rijen, secties en categorieën terugzetten naar de standaard? (Ingevulde menu’s blijven bewaard.)',
+    vraag_weg_rij: n => `Rij “${n}” verwijderen? Wat er al in stond blijft bewaard in de spreadsheet; zet de rij liever op “niet tonen” als je twijfelt.`,
+    vraag_weg_sec:'Deze sectie verwijderen? Haar rijen gaan naar de eerste sectie.', nieuwe_rij:'Nieuwe rij', nieuwe_sec:'Nieuwe sectie', inst_ongeopgeslagen:'Je hebt wijzigingen in de instellingen die nog niet zijn opgeslagen. Toch weggaan?',
+    kal_import:'📥 Kalender-export importeren (.xlsx)', kal_geen_kop:'Geen kolommen “Start date” / “Activity” gevonden in het bestand',
+    kal_vraag_import:(n, a, b) => `${n} activiteiten gevonden (${a} – ${b}). De activiteiten die nu in die periode staan, worden vervangen. Doorgaan?`,
+    kal_geimporteerd: n => `${n} activiteiten geïmporteerd ✓`,
+    vraag_weg:'Verwijderen?', blad:'Blad', inst_es:'Spaanse namen', inst_es_s:'Deze namen verschijnen als iemand ES kiest. Leeg = dezelfde naam als in het Nederlands.',
+    inst_titel_es:'Titel (ES)', inst_paginas_es:'Blad 1 / blad 2 (ES)', kol_es:'ES',
+  },
+  es: {
+    nav_menu:'Menú semanal', nav_menu_s:'por semana', nav_ger:'Platos', nav_ger_s:'biblioteca', nav_dieet:'Dietas', nav_dieet_s:'por periodo',
+    nav_cfg:'Administración', nav_cfg_s:'rotación, calendario, ajustes', nav_rot:'Menú rotativo', nav_rot_s:'semanas fijas', nav_kal:'Calendario', nav_kal_s:'actividades',
+    nav_inst:'Ajustes', nav_inst_s:'filas, secciones, PIN',
+    cfg_rot_s:'El menú que vuelve cada cierto número de semanas', cfg_kal_s:'Actividades de la casa', cfg_inst_s:'Filas, secciones, categorías y más',
+    hint_menu:'', hint_ger:'Todos los platos que aparecen en los desplegables.', hint_dieet:'Aparecen solas en el menú los días que toca.',
+    hint_config:'Elige qué quieres hacer.', hint_rotatie:'Llena las semanas una vez; después las semanas se llenan solas.', hint_kalender:'Las actividades aparecen en rosa arriba de cada día.',
+    hint_instellingen:'Adapta la app a vuestra cocina.',
+    vandaag:'Hoy', aanvullen:'✨ Completar', meer:'⋯ Más', pdf_weergave:'Ver formato PDF', app_weergave:'Ver formato app', afdrukken:'Imprimir',
+    kop_titel:'⧉ Copiar otra semana', kop_s:'Usar el menú de una semana anterior',
+    nr_titel:'🔁 Guardar como semana de rotación', nr_s:'Esta semana volverá automáticamente',
+    herstel_week:'↺ Borrar cambios manuales', herstel_s:'Volver al menú rotativo',
+    week:'Semana', rotweek:(n, N) => `Semana de rotación ${n} de ${N}`,
+    dagen:['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'], dagenKort:['Lu','Ma','Mi','Ju','Vi','Sá','Do'],
+    maanden:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],
+    maandenKort:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],
+    laden:'Cargando…', bezig:'Procesando…', opgeslagen:'Guardado ✓', fout:'Error', terug:'Volver al menú rotativo', teruggezet:'Vuelto a la rotación ✓',
+    notitie:'nota…', niets:'—', leeg_maken:'✕ Vaciar', nieuw_ger:(q, c) => `➕ Añadir “${q}”` + (c ? ` a ${c}` : ''), nieuw_ger_s:'plato nuevo',
+    geen_ger: c => `Todavía no hay platos${c ? ' de ' + c : ''}. Escribe un nombre para añadir uno.`, eerder_gebruikt:'usado antes',
+    nooit:'nunca', geleden: n => n === 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} d`, over: n => n === 1 ? 'mañana' : `en ${n} d`,
+    herhaal:(d, n) => `También el ${d} (${n} ${n === 1 ? 'día' : 'días'} de diferencia)`, vermijd:'Evitar', past_niet:'no va con',
+    legenda: n => `<span><i class="tri"></i>Cambiado a mano (↺ vuelve a la rotación)</span><span><i class="mk-h">↻</i>Se repite en menos de ${n} días</span><span><i class="mk-d">⚠</i>Choca con una dieta</span>`,
+    pin_titel:'PIN', pin_uitleg:'Escribe el PIN para editar.', pin_fout:'PIN incorrecto', annuleren:'Cancelar',
+    slot_dicht:'🔒 Editar', slot_open:'🔓 Bloquear', edicion_cerrada:'🔒 Edición cerrada', editbalk:'✏️ Edición abierta', sluit_knop:'🔒 Cerrar',
+    geen_wijz:'Esta semana no tiene cambios manuales', vraag_herstel: n => `Se borrarán los ${n} cambios manuales de esta semana y quedará como el menú rotativo. ¿Continuar?`, hersteld:'Semana devuelta al menú rotativo ✓',
+    av_titel:'✨ Completar el menú automáticamente', av_uitleg: n => `Para cada casilla <b>vacía</b> busco un plato de la biblioteca que no se haya dado hace tiempo (no en ${n} días), que vaya con las dietas de ese día y que no esté ya en la semana. Primero ves la propuesta; puedes cambiarlo todo.`,
+    av_dagen:'¿Qué días?', av_rijen:'¿Qué filas?', av_maak:'Hacer propuesta', av_geen:'ningún plato adecuado', av_toepassen: n => `Aplicar (${n})`, av_klaar: n => `${n} casillas completadas ✓`,
+    av_niets:'No hay casillas vacías con esta selección.', av_terug:'← Volver', av_voorstel:'Propuesta', av_dag:'Día', av_rij:'Fila', av_nogeen:'No hay platos en la biblioteca para estas categorías.',
+    kop_uitleg:'El menú de la semana elegida se copia a esta semana. Lo que hay ahora en esta semana se reemplaza (las actividades y dietas no).', kop_bron:'Copiar de la semana del',
+    kop_vorige:'Semana anterior', kop_rot: n => `Hace ${n} semanas`, kop_jaar:'Hace un año', kop_doe:'Copiar', gekopieerd:'Semana copiada ✓',
+    nr_uitleg:'El menú de esta semana pasa a ser el contenido fijo de la semana de rotación elegida. Todas las semanas con ese número la reciben automáticamente (lo cambiado a mano se mantiene).', nr_kies:'Semana de rotación',
+    nr_doe:'Guardar como semana de rotación', nr_klaar: n => `Guardado como semana de rotación ${n} ✓`,
+    ger_uitleg:'Aquí están todos los platos. Aparecen como opción en el menú, por categoría, primero los que hace más tiempo que no se dan. Un plato nuevo que escribas en el menú se añade aquí solo. Las etiquetas (p. ej. <i>gluten, lactosa, pescado, cerdo</i>) se comparan con las dietas.',
+    zoek:'Buscar…', alle_cat:'Todas las categorías', geen_cat:'(sin categoría)', toon_inactief:'Ver inactivos', nieuw_gerecht:'+ Plato nuevo',
+    gkop:{ naam:'Nombre', cat:'Categoría', tags:'Etiquetas', notitie:'Nota / receta', n:'Veces', laatst:'Última', volgende:'Previsto', actief:'Activo' },
+    n_ger: n => n + (n === 1 ? ' plato' : ' platos'), vraag_hernoem:(o, n, k) => `“${o}” aparece ${k}× en los menús. ¿Cambiarlo también ahí a “${n}”?`,
+    vraag_weg_ger: n => `¿Quitar “${n}” de la biblioteca? (En los menús antiguos se queda.)`, verwijderd:'Eliminado ✓', tags_ph:'gluten, lactosa…', dubbel:'Este plato ya existe',
+    dieet_uitleg:'Cada fila es una dieta con su periodo. Esos días aparece en el menú (en las comidas que marques). En <b>Evitar</b> pones palabras clave (p. ej. <i>queso, nata, gluten</i>): si un plato o sus etiquetas contienen esa palabra, sale con ⚠ en el menú.',
+    toon_afgelopen:'Ver dietas terminadas', dieet_toevoegen:'+ Añadir dieta', opslaan:'Guardar', dieet_opgeslagen:'Dietas guardadas ✓',
+    dkop:['Nombre / nº','¿Qué dieta es?','Evitar','Desde','Hasta','WM','BM','Desayuno',''], vermijd_ph:'queso, nata…', actief_nu:'activa ahora', afgelopen:'terminada', n_dieet: n => `${n} activas hoy`,
+    rot_uitleg:'El menú rotativo es el menú que vuelve una y otra vez. Cada semana del menú semanal recibe automáticamente el contenido de su semana de rotación; lo que cambies ahí a mano se mantiene siempre. Truco: prepara una buena semana en el menú semanal y elige <b>⋯ Más ▸ Guardar como semana de rotación</b>.',
+    rot_info:(s, N, k) => `Rotación de <b>${N} semanas</b>; la semana de rotación 1 empieza el <b>${s}</b>.` + (k ? ` Esta semana es la <b>semana de rotación ${k}</b>.` : ''), rot_geen:'Todavía no hay fecha de inicio para la rotación. Ponla en Ajustes.',
+    kal_uitleg:'Estas actividades aparecen en rosa arriba de cada día, en la casa que elijas. ¿Tienes una exportación nueva del calendario (p. ej. <i>CDR_ZW_ALL_….xlsx</i>)? Impórtala con el botón de abajo. ¿Es de un solo día? Deja “Fecha fin” vacía. Las vacaciones escolares (sin Org.) no se muestran.',
+    kal_kop:['Fecha inicio','Hora inicio','Fecha fin','Hora fin','Actividad','Org.','Casa',''], act_toevoegen:'+ Añadir actividad', kal_opgeslagen:'Calendario guardado ✓',
+    kal_extern:'Este calendario viene de otra hoja (p. ej. la app de Planificación). Cambia las actividades allí; aquí solo se ven.', huis_std: h => `Por defecto (${h})`, huis_alle:'Todas las casas',
+    inst_alg:'General', inst_titel:'Título', inst_paginas:'Nombre hoja 1 / hoja 2', inst_paginas_s:'Al imprimir, cada hoja sale en su propia página',
+    inst_herhaal:'Aviso de repetición (días)', inst_herhaal_s:'0 = sin aviso', inst_rot_weken:'Rotación: número de semanas', inst_rot_start:'Rotación: lunes de la semana 1',
+    inst_huizen:'Casas', inst_huizen_s:'separadas por comas', inst_cats:'Categorías de platos', inst_negeer:'No es un plato', inst_negeer_s:'textos como “nvt”, “idem” que no van a la biblioteca', inst_kalid:'Calendario de otra hoja', inst_kalid_s:'URL o ID (vacío = el Calendario de esta app)',
+    inst_kalhuis:'Actividades sin casa son de', inst_vak:'Mostrar vacaciones escolares', inst_pin:'PIN nuevo', inst_pin_s:'vacío = el PIN no cambia',
+    inst_secties:'Secciones', inst_secties_s:'Grupos de filas, con su propio color y hora. La comida decide qué dietas van con ella.',
+    inst_rijen:'Filas', inst_rijen_s:'Cada fila del menú. <b>Plato</b> = desplegable de la biblioteca · <b>Texto</b> = texto libre (con textos anteriores como opción) · <b>Actividad</b> y <b>Dieta</b> = se llenan solas, con espacio para una nota. En <b>Import</b> están los nombres de la fila en la hoja antigua (separados por |).',
+    sec_kop:['Nombre','ES','Hora','Color','Comida',''], rij_kop:['Nombre','ES','Sección','Tipo','Categoría / casa','Casillas','Hoja','Mostrar','Import',''],
+    soorten:{ gerecht:'Plato', tekst:'Texto', activiteit:'Actividad', dieet:'Dieta' }, maaltijd:{ '':'—', wm:'Comida caliente', bm:'Cena (pan)', ontbijt:'Desayuno' },
+    sec_toevoegen:'+ Sección', rij_toevoegen:'+ Fila', inst_opgeslagen:'Ajustes guardados ✓', inst_standaard:'Ajustes por defecto', vraag_standaard:'¿Volver a las filas, secciones y categorías por defecto? (Los menús ya escritos se conservan.)',
+    vraag_weg_rij: n => `¿Eliminar la fila “${n}”? Lo que ya tenía se conserva en la hoja; si dudas, mejor ponla en “no mostrar”.`,
+    vraag_weg_sec:'¿Eliminar esta sección? Sus filas pasan a la primera sección.', nieuwe_rij:'Fila nueva', nieuwe_sec:'Sección nueva', inst_ongeopgeslagen:'Hay cambios en los ajustes que no se han guardado. ¿Salir de todos modos?',
+    kal_import:'📥 Importar exportación del calendario (.xlsx)', kal_geen_kop:'No encontré columnas “Start date” / “Activity” en el archivo',
+    kal_vraag_import:(n, a, b) => `Encontré ${n} actividades (${a} – ${b}). Las actividades que hay ahora en ese periodo se reemplazan. ¿Continuar?`,
+    kal_geimporteerd: n => `${n} actividades importadas ✓`,
+    vraag_weg:'¿Eliminar?', blad:'Hoja', inst_es:'Nombres en español', inst_es_s:'Estos nombres aparecen cuando alguien elige ES. Vacío = el mismo nombre que en neerlandés.',
+    inst_titel_es:'Título (ES)', inst_paginas_es:'Hoja 1 / hoja 2 (ES)', kol_es:'ES',
+  },
+};
+let LANG = 'nl';
+try { LANG = localStorage.getItem('menu_lang') === 'es' ? 'es' : 'nl'; } catch (e) {}
+const T = k => TXT[LANG][k];
+
+let CFG = null, ROW = {}, SEC = {}, VANDAAG = '', GER = [], EERDER = {}, WEEK = null, HIST = {}, DAG = -1, PANEEL = 'menu';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const parseIso = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const plusD = (iso, n) => { const d = parseIso(iso); d.setDate(d.getDate() + n); return isoD(d); };
+const verschil = (a, b) => Math.round((parseIso(b) - parseIso(a)) / 864e5);
+const maandagVan = iso => { const d = parseIso(iso); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return isoD(d); };
+const kortD = iso => { const x = parseIso(iso); return x.getDate() + ' ' + T('maandenKort')[x.getMonth()]; };
+const langD = iso => { const x = parseIso(iso); return T('dagenKort')[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + T('maandenKort')[x.getMonth()] + (x.getFullYear() !== parseIso(VANDAAG).getFullYear() ? ' ' + x.getFullYear() : ''); };
+const actTekst = a => LANG === 'es' ? a.replace(/\(tot /g, '(hasta ').replace(/ uur\)/g, ' h)') : a;
+const lc = s => String(s || '').trim().toLowerCase();
+// Nombres de la configuración en el idioma elegido (si no hay traducción, el nombre normal)
+const ES = () => LANG === 'es';
+const RL = r => (ES() && r.label_es) || r.label;
+const SN = x => (ES() && x.naam_es) || x.naam;
+const CAT = c => (ES() && CFG && (CFG.categorieenEs || {})[c]) || c;
+const PAG = p => (ES() && (CFG.paginasEs || [])[p - 1]) || (CFG.paginas || [])[p - 1] || T('blad') + ' ' + p;
+const TITEL = () => (ES() && CFG.titelEs) || CFG.titel;
+
+/* ───────────── Servidor ───────────── */
+const api = (fn, ...args) => new Promise((ok, fout) =>
+  google.script.run.withSuccessHandler(ok).withFailureHandler(e => {
+    const m = String(e && e.message || e);
+    melding(/DUBBEL/.test(m) ? T('dubbel') : /EXTERN/.test(m) ? T('kal_extern') : T('fout') + ': ' + m, true); fout(e);
+  })[fn](...args));
+const apiW = (fn, ...args) => api(fn, PIN, ...args).catch(e => { if (/PIN/.test(String(e && e.message))) { PIN = ''; toonSlot(); } throw e; });
+
+function melding(t, fout) {
+  const s = $('status');
+  s.textContent = t; s.style.color = fout ? '#ffd0d6' : '#fff';
+  clearTimeout(melding.t); melding.t = setTimeout(() => s.textContent = '', fout ? 6000 : 2500);
+}
+
+/* ───────────── PIN ───────────── */
+let PIN = '', pinWacht = null, ultimaActividad = Date.now();
+const PIN_MINUTOS = 5;
+const OPEN = () => !!PIN;
+['click', 'keydown', 'input', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { ultimaActividad = Date.now(); }, true));
+setInterval(() => { if (OPEN() && Date.now() - ultimaActividad > PIN_MINUTOS * 60000) bloquear(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && OPEN()) bloquear(); });
+function bloquear() { if (!OPEN()) return; PIN = ''; sluitKeuze(); toonSlot(); melding(T('edicion_cerrada')); }
+function vraagPin() {
+  if (OPEN()) return Promise.resolve(true);
+  return new Promise(ok => {
+    pinWacht = ok; $('pinfout').textContent = '';
+    const i = $('pininput'); i.value = '';
+    $('pinvenster').classList.add('zicht'); setTimeout(() => i.focus(), 50);
+  });
+}
+async function controleerPin() {
+  const v = $('pininput').value.trim();
+  if (await api('apiCheckPin', v)) { PIN = v; ultimaActividad = Date.now(); sluitPin(true); toonSlot(); }
+  else { $('pinfout').textContent = T('pin_fout'); $('pininput').select(); }
+}
+function sluitPin(ok) { $('pinvenster').classList.remove('zicht'); if (pinWacht) { const f = pinWacht; pinWacht = null; f(ok); } }
+$('pininput').addEventListener('keydown', e => { if (e.key === 'Enter') controleerPin(); if (e.key === 'Escape') sluitPin(false); });
+async function metPin(fn) { if (await vraagPin()) fn(); }
+function wisselSlot() { if (OPEN()) bloquear(); else vraagPin(); }
+function toonSlot() {
+  const b = $('slotknop'); b.textContent = OPEN() ? T('slot_open') : T('slot_dicht'); b.classList.toggle('open', OPEN());
+  $('editbalk').hidden = !OPEN();
+  document.querySelectorAll('textarea.cel').forEach(c => c.readOnly = !OPEN());
+  pasZonesToe();
+}
+function pasZonesToe() {
+  const dicht = !OPEN();
+  document.querySelectorAll('.pin-zone').forEach(z => {
+    z.classList.toggle('dicht', dicht);
+    z.querySelectorAll('input, select, button, textarea').forEach(el => { if (!el.dataset.altijd) el.disabled = dicht; });
+  });
+}
+document.addEventListener('click', e => { const z = e.target.closest('.pin-zone.dicht'); if (z) { e.preventDefault(); vraagPin(); } });
+
+/* ───────────── Idioma y navegación ───────────── */
+function pasTaalToe() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i]').forEach(el => el.innerHTML = T(el.dataset.i));
+  document.querySelectorAll('.taal button').forEach(b => b.classList.toggle('actief', b.dataset.lang === LANG));
+  const navKey = { menu:'nav_menu', gerechten:'nav_ger', dieten:'nav_dieet', config:'nav_cfg', rotatie:'nav_rot', kalender:'nav_kal', instellingen:'nav_inst' }[PANEEL];
+  $('paginatitel').textContent = PANEEL === 'menu' && CFG ? TITEL() : T(navKey);
+  if (CFG) document.title = TITEL();
+  $('hint').innerHTML = T('hint_' + (PANEEL === 'gerechten' ? 'ger' : PANEEL === 'dieten' ? 'dieet' : PANEEL));
+  $('gzoek').placeholder = T('zoek');
+  toonSlot();
+  if (!CFG) return;
+  if (WEEK) tekenWeek();
+  if (PANEEL === 'gerechten' && GLIJST) { vulCatFilter(); tekenGerechten(); }
+  if (PANEEL === 'dieten') tekenDietenKop();
+  if (PANEEL === 'rotatie' && ROT) tekenRot();
+  if (PANEEL === 'kalender') $('kalkop').innerHTML = T('kal_kop').map((x, i) => `<th${i === 4 ? ' style="width:34%"' : ''}>${x}</th>`).join('');
+  if (PANEEL === 'instellingen' && CE) tekenInst();
+}
+document.querySelectorAll('.taal button').forEach(b => b.onclick = () => {
+  LANG = b.dataset.lang; try { localStorage.setItem('menu_lang', LANG); } catch (e) {}
+  pasTaalToe();
+});
+const SUBPAG = ['rotatie', 'kalender', 'instellingen'];
+function naarScherm(p) { document.querySelector(`nav button[data-p="${p}"]`).click(); }
+document.querySelectorAll('nav button[data-p]').forEach(b => b.onclick = () => {
+  if (PANEEL === 'instellingen' && CE_VUIL && b.dataset.p !== 'instellingen' && !confirm(T('inst_ongeopgeslagen'))) return;
+  CE_VUIL = false; PANEEL = b.dataset.p; sluitKeuze();
+  $('subnav').hidden = !(PANEEL === 'config' || SUBPAG.includes(PANEEL));
+  document.querySelectorAll('nav button[data-p]').forEach(x => x.classList.toggle('actief', x === b));
+  $('cfgknop').classList.toggle('actief', PANEEL === 'config' || SUBPAG.includes(PANEEL));
+  document.querySelectorAll('.paneel').forEach(p => p.classList.toggle('actief', p.id === 'p-' + PANEEL));
+  pasTaalToe(); window.scrollTo({ top: 0 });
+  if (PANEEL === 'menu' && WEEK) laadWeek(WEEK.lunes);
+  if (PANEEL === 'gerechten') laadGerechten();
+  if (PANEEL === 'dieten') laadDieten();
+  if (PANEEL === 'rotatie') laadRot();
+  if (PANEEL === 'kalender') laadKal();
+  if (PANEEL === 'instellingen') laadInst();
+});
+
+/* ───────────── Ayudas de configuración ───────────── */
+function zetCfg(c) {
+  CFG = c; ROW = {}; SEC = {};
+  CFG.rijen.forEach(r => ROW[r.id] = r); CFG.secties.forEach(s => SEC[s.id] = s);
+}
+const zicht = filter => CFG.rijen.filter(r => r.zicht !== false && (!filter || filter(r)));
+// Filas agrupadas por sección, en el orden de las secciones
+function groepen(rijen) {
+  const g = CFG.secties.map(s => ({ s, rijen: rijen.filter(r => r.sectie === s.id) }));
+  const los = rijen.filter(r => !SEC[r.sectie]);
+  if (los.length) g.push({ s: { id:'?', naam:'—', tijd:'', kleur:'#eee', maaltijd:'' }, rijen: los });
+  return g.filter(x => x.rijen.length);
+}
+const nVak = r => (r.soort === 'gerecht' || r.soort === 'tekst') ? Math.max(1, Number(r.aantal) || 1) : 1;
+const isAuto = r => r.soort === 'activiteit' || r.soort === 'dieet';
+
+/* ───────────── Menú semanal ───────────── */
+async function laadWeek(iso) {
+  if (!WEEK) { $('appweek').innerHTML = `<div class="laden">${T('laden')}</div>`; }
+  const w = await api('apiWeek', iso);
+  zetWeek(w, iso);
+}
+function zetWeek(w, iso) {
+  WEEK = w; HIST = w.hist || {};
+  const iv = w.dias.findIndex(d => d.iso === VANDAAG), ik = w.dias.findIndex(d => d.iso === iso);
+  if (DAG < 0) DAG = iv >= 0 ? iv : 0;
+  if (ik >= 0 && iso !== w.lunes) DAG = ik;
+  $('kiesdatum').value = w.dias[DAG].iso;
+  tekenWeek();
+}
+function verschuif(n) { laadWeek(plusD(WEEK ? WEEK.lunes : VANDAAG, n)); }
+const waarde = k => k in WEEK.hand ? WEEK.hand[k] : (WEEK.basis[k] || '');
+const rotActief = () => WEEK && WEEK.rotNr > 0 && Object.keys(WEEK.basis).length > 0;
+function weekTitel(w) {
+  const a = parseIso(w.dias[0].iso), b = parseIso(w.dias[6].iso), M = T('maanden');
+  return `${T('week')} ${w.semana} · ${a.getDate()}${a.getMonth() !== b.getMonth() ? ' ' + M[a.getMonth()] : ''} – ${b.getDate()} ${M[b.getMonth()]} ${b.getFullYear()}`;
+}
+function zetModus(m) { const s = $('p-menu'); s.classList.toggle('modus-app', m === 'app'); s.classList.toggle('modus-pdf', m === 'pdf'); groeiAlles(); }
+function tekenWeek() {
+  $('weektitel').textContent = weekTitel(WEEK);
+  const rb = $('rotbadge'); rb.hidden = !WEEK.rotNr; rb.textContent = WEEK.rotNr ? T('rotweek')(WEEK.rotNr, WEEK.rotWeken) : '';
+  $('legenda').innerHTML = T('legenda')(CFG.herhaalDagen);
+  tekenApp(); tekenPdf();
+}
+
+// Html de una casilla editable
+function celHtml(o) {
+  return `<span class="cw"><textarea class="cel" rows="1" data-k="${o.k}" data-r="${o.r.id}" data-d="${o.d || ''}" data-m="${o.m}" autocomplete="off" spellcheck="false"` +
+         `${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${OPEN() ? '' : ' readonly'}>${esc(o.v)}</textarea><span class="mk"></span>` +
+         `<button class="terug" tabindex="-1" title="${T('terug')}">↺</button></span>`;
+}
+const dietenVoor = (dag, sec) => (dag.dieten || []).filter(x => !sec || !sec.maaltijd || x[sec.maaltijd]);
+function autoHtml(r, dag, sec, kort) {
+  if (r.soort === 'activiteit') return ((dag.act || {})[r.huis] || []).map(a => kort ? esc(actTekst(a)) : `<span class="achip">${esc(actTekst(a))}</span>`).join(kort ? '<br>' : '');
+  if (r.soort === 'dieet') return dietenVoor(dag, sec).map(x => kort ? `<b>${esc(x.naam)}</b> ${esc(x.wat)}`
+    : `<span class="dchip" title="${esc(x.vermijd ? T('vermijd') + ': ' + x.vermijd : '')}"><b>${esc(x.naam)}</b> ${esc(x.wat)}</span>`).join(kort ? '<br>' : '');
+  return '';
+}
+function vulGraad(dag) {
+  let n = 0, v = 0;
+  zicht(r => r.soort === 'gerecht').forEach(r => { for (let s = 1; s <= nVak(r); s++) { n++; if (waarde(`${dag.iso}|${r.id}|${s}`)) v++; } });
+  return n ? v / n : 0;
+}
+
+/* ── Vista app: un día, por secciones ── */
+function tekenApp() {
+  const w = WEEK, DK = T('dagenKort'), MK = T('maandenKort'), D = T('dagen'), M = T('maanden');
+  let h = '<div class="dagen">' + w.dias.map((d, i) => {
+    const x = parseIso(d.iso);
+    return `<button class="${i === DAG ? 'actief' : ''}${d.iso === VANDAAG ? ' is-vandaag' : ''}" onclick="kiesDag(${i})">` +
+           `<b>${DK[i]}</b><small>${x.getDate()} ${MK[x.getMonth()]}</small><span class="vul"><i style="width:${Math.round(vulGraad(d) * 100)}%"></i></span></button>`;
+  }).join('') + '</div>';
+  const dag = w.dias[DAG], x = parseIso(dag.iso);
+  h += `<div class="dagkaart"><div class="dagkop"><h3>${D[DAG]} ${x.getDate()} ${M[x.getMonth()]}</h3></div>`;
+  groepen(zicht()).forEach(g => {
+    h += `<div class="sectie"><div class="skop" style="background:${esc(g.s.kleur)}"><b>${esc(SN(g.s))}</b>${g.s.tijd ? `<small>${esc(g.s.tijd)}</small>` : ''}</div><table class="dag">`;
+    g.rijen.forEach(r => {
+      const auto = autoHtml(r, dag, g.s, false), vak = [];
+      for (let s = 1; s <= nVak(r); s++) {
+        const k = `${dag.iso}|${r.id}|${s}`;
+        vak.push(celHtml({ k, r, d: dag.iso, m: 'w', v: waarde(k), ph: isAuto(r) ? T('notitie') : (r.soort === 'gerecht' ? CAT(r.categorie || '') + (nVak(r) > 1 ? ' ' + s : '') + ' ▾' : '') }));
+      }
+      h += `<tr><th>${esc(RL(r))}${r.soort === 'gerecht' && r.categorie && CAT(r.categorie) !== RL(r) ? `<small>${esc(CAT(r.categorie))}</small>` : ''}</th>` +
+           `<td>${auto ? `<div class="chips2">${auto}</div>` : ''}<div class="slots">${vak.join('')}</div></td></tr>`;
+    });
+    h += '</table></div>';
+  });
+  h += '</div>';
+  const box = $('appweek'); box.className = ''; box.innerHTML = h;
+  bindCellen(box);
+}
+function kiesDag(i) { DAG = i; $('kiesdatum').value = WEEK.dias[i].iso; tekenApp(); }
+
+/* ── Tabla de la semana (vista PDF y menú rotativo) ── */
+// o = { dagen:[{iso|null, kop, sub}], rijen, key:(i, r, s) => k, val:k => v, m, dagObj:i => dag|null, titel }
+function gridHtml(o) {
+  let h = '<table class="week"><colgroup><col class="lab">' + '<col>'.repeat(7) + '</colgroup>';
+  h += `<tr><th class="lab" style="text-align:left">${esc(o.titel || '')}</th>` + o.dagen.map(d => `<th${d.iso === VANDAAG ? ' class="vandaag"' : ''}>${esc(d.kop)}</th>`).join('') + '</tr>';
+  if (o.dagen.some(d => d.sub)) h += '<tr><th class="lab"></th>' + o.dagen.map(d => `<th${d.iso === VANDAAG ? ' class="vandaag"' : ''}>${esc(d.sub || '')}</th>`).join('') + '</tr>';
+  const rijRegels = (r, sec, cls) => {
+    let x = '';
+    for (let s = 1; s <= nVak(r); s++) {
+      x += `<tr${cls ? ` class="${cls}"` : ''}><td class="lab">${s === 1 ? esc(RL(r)) : ''}</td>`;
+      o.dagen.forEach((d, i) => {
+        const k = o.key(i, r, s), dag = o.dagObj ? o.dagObj(i) : null;
+        const auto = dag && isAuto(r) ? autoHtml(r, dag, sec, true) : '';
+        x += `<td${d.iso === VANDAAG ? ' class="vandaag"' : ''}>${auto ? `<div class="auto${r.soort === 'dieet' ? ' dt' : ''}">${auto}</div>` : ''}` +
+             celHtml({ k, r, d: d.iso, m: o.m, v: o.val(k) }) + '</td>';
+      });
+      x += '</tr>';
+    }
+    return x;
+  };
+  (o.boven || []).forEach(r => h += rijRegels(r, SEC[r.sectie], 'act'));
+  groepen(o.rijen).forEach(g => {
+    h += `<tr class="band"><td class="lab"></td><td colspan="7" style="background:${esc(g.s.kleur)}">${esc(SN(g.s))}${g.s.tijd ? `<small>${esc(g.s.tijd)}</small>` : ''}</td></tr>`;
+    g.rijen.forEach(r => h += rijRegels(r, g.s, ''));
+  });
+  return h + '</table>';
+}
+function tekenPdf() {
+  const w = WEEK, D = T('dagen'), MK = T('maandenKort');
+  const dagen = w.dias.map((d, i) => { const x = parseIso(d.iso); return { iso: d.iso, kop: D[i], sub: String(x.getDate()).padStart(2, '0') + '-' + MK[x.getMonth()] }; });
+  const acts = zicht(r => r.soort === 'activiteit');
+  const bladen = [...new Set(zicht().map(r => Number(r.pagina) || 1))].sort((a, b) => a - b);
+  $('pdfweek').innerHTML = bladen.map(p => {
+    const naam = PAG(p);
+    return `<div class="printblad"><div class="bladkop"><b>${esc(naam)}</b><span>${esc(weekTitel(w))}</span></div>` +
+      `<div class="printkop"><b>${esc(TITEL())}</b><span>${esc(naam)} · ${esc(weekTitel(w))}</span></div><div class="scroll">` +
+      gridHtml({ titel: T('week').toLowerCase() + ': ' + w.semana, dagen, boven: acts,
+                 rijen: zicht(r => (Number(r.pagina) || 1) === p && r.soort !== 'activiteit'),
+                 key: (i, r, s) => `${w.dias[i].iso}|${r.id}|${s}`, val: waarde, m: 'w', dagObj: i => w.dias[i] }) + '</div></div>';
+  }).join('');
+  bindCellen($('pdfweek'));
+}
+
+/* ───────────── Casillas: guardar, avisos, crecer ───────────── */
+function groei(el) { if (!el.offsetParent) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
+function groeiAlles() { requestAnimationFrame(() => document.querySelectorAll('textarea.cel').forEach(groei)); }
+window.addEventListener('resize', groeiAlles);
+window.addEventListener('beforeprint', () => { zetModus('pdf'); document.querySelectorAll('#pdfweek textarea.cel').forEach(el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }); });
+
+function bindCellen(box) {
+  box.querySelectorAll('textarea.cel').forEach(inp => {
+    inp.addEventListener('mousedown', async e => {
+      if (OPEN()) return;
+      e.preventDefault();
+      if (await vraagPin()) inp.focus();
+    });
+    inp.addEventListener('focus', () => { if (!OPEN()) return; inp.dataset.oud = inp.value; inp.dataset.typed = ''; openKeuze(inp); });
+    inp.addEventListener('input', () => { inp.dataset.typed = '1'; groei(inp); openKeuze(inp); });
+    inp.addEventListener('keydown', e => keuzeToets(e, inp));
+    inp.addEventListener('blur', () => { setTimeout(() => { if (KZ.inp === inp) sluitKeuze(); }, 120); bewaar(inp); });
+    markeer(inp.parentElement);
+  });
+  box.querySelectorAll('.cw .terug').forEach(b => b.addEventListener('mousedown', e => { e.preventDefault(); metPin(() => herstelCel(b.parentElement.querySelector('textarea'))); }));
+  box.querySelectorAll('.mk').forEach(m => m.addEventListener('click', e => { const i = e.target.closest('i'); if (i) melding(i.title); }));
+  groeiAlles();
+}
+function alleMet(k) { return [...document.querySelectorAll('textarea.cel')].filter(x => x.dataset.k === k); }
+
+async function bewaar(inp) {
+  if (inp.readOnly || !('oud' in inp.dataset)) return;
+  const v = inp.value.replace(/\s*\n\s*/g, ' ').trim(), oud = inp.dataset.oud;
+  inp.value = v;
+  if (v === oud) return;
+  inp.dataset.oud = v;
+  const k = inp.dataset.k, m = inp.dataset.m, r = ROW[inp.dataset.r];
+  alleMet(k).forEach(x => { x.value = v; x.dataset.oud = v; groei(x); });
+  try {
+    if (m === 'w') {
+      const res = await apiW('apiSaveCel', k, v);
+      if (res.hand) WEEK.hand[k] = v; else delete WEEK.hand[k];
+      if (r && r.soort === 'gerecht') histZet(oud, v, inp.dataset.d);
+      (res.nieuw || []).forEach(g => GER.push(g));
+    } else {
+      const res = await apiW('apiSaveRot', k, v);
+      if (v) ROT.map[k] = v; else delete ROT.map[k];
+      (res.nieuw || []).forEach(g => GER.push(g));
+    }
+    if (r && r.soort !== 'gerecht' && v) { const l = EERDER[r.id] = EERDER[r.id] || []; if (!l.includes(v)) l.unshift(v); }
+    alleMet(k).forEach(x => { x.classList.add('bewaard'); setTimeout(() => x.classList.remove('bewaard'), 900); });
+    markeerAlles(); if (m === 'w') tekenVul();
+    melding(T('opgeslagen'));
+  } catch (e) {
+    alleMet(k).forEach(x => { x.value = oud; x.dataset.oud = oud; });
+  }
+}
+async function herstelCel(inp) {
+  const k = inp.dataset.k, oud = inp.value;
+  const res = await apiW('apiHerstel', k);
+  delete WEEK.hand[k];
+  alleMet(k).forEach(x => { x.value = res.basis; x.dataset.oud = res.basis; groei(x); });
+  if (ROW[inp.dataset.r] && ROW[inp.dataset.r].soort === 'gerecht') histZet(oud, res.basis, inp.dataset.d);
+  markeerAlles(); tekenVul(); melding(T('teruggezet'));
+}
+function tekenVul() {
+  document.querySelectorAll('.dagen button').forEach((b, i) => { const v = b.querySelector('.vul i'); if (v && WEEK.dias[i]) v.style.width = Math.round(vulGraad(WEEK.dias[i]) * 100) + '%'; });
+}
+function histZet(oud, nieuw, iso) {
+  if (!iso) return;
+  if (oud) { const l = HIST[lc(oud)] || [], i = l.indexOf(iso); if (i >= 0) l.splice(i, 1); }
+  if (nieuw) (HIST[lc(nieuw)] = HIST[lc(nieuw)] || []).push(iso);
+}
+
+// ¿Cuándo se dio/dará este plato por última/próxima vez (sin contar este día)?
+function gebruik(naam, iso) {
+  const l = (HIST[lc(naam)] || []).filter(x => x !== iso);
+  let vorig = null, volg = null;
+  l.forEach(x => { if (x < iso) { if (!vorig || x > vorig) vorig = x; } else if (!volg || x < volg) volg = x; });
+  const dv = vorig ? verschil(vorig, iso) : null, dn = volg ? verschil(iso, volg) : null;
+  const W = Number(CFG.herhaalDagen) || 0;
+  const afstand = Math.min(dv == null ? 1e9 : dv, dn == null ? 1e9 : dn), n = l.length;
+  // waardering: favorieten (vaak gegeven) die al een tijd niet geweest zijn komen eerst
+  const waard = (n ? Math.log2(1 + n) : 1) * Math.min(afstand, 180) / 180;
+  return { vorig, volg, dv, dn, afstand, n, waard, recent: W > 0 && ((dv != null && dv <= W) || (dn != null && dn <= W)) };
+}
+function herhaling(naam, iso) {
+  const g = gebruik(naam, iso); if (!g.recent) return '';
+  const W = Number(CFG.herhaalDagen);
+  const d = g.dv != null && g.dv <= W && (g.dn == null || g.dv <= g.dn) ? g.vorig : g.volg;
+  return T('herhaal')(langD(d), Math.abs(verschil(d, iso)));
+}
+function dieetConflicten(naam, iso, r) {
+  const dag = WEEK && WEEK.dias.find(d => d.iso === iso); if (!dag) return [];
+  const sec = SEC[r.sectie], g = GER.find(x => lc(x.naam) === lc(naam));
+  const tekst = lc(naam + ' ' + (g ? g.tags : ''));
+  const out = [];
+  dietenVoor(dag, sec).forEach(x => String(x.vermijd || '').split(/[,;]/).map(lc).filter(Boolean).forEach(kw => { if (tekst.includes(kw)) out.push({ dieet: x, kw }); }));
+  return out;
+}
+function markeer(cw) {
+  const inp = cw.querySelector('textarea'); if (!inp) return;
+  const m = inp.dataset.m, k = inp.dataset.k, r = ROW[inp.dataset.r], v = inp.value.trim();
+  cw.classList.toggle('aangepast', m === 'w' && rotActief() && (k in WEEK.hand));
+  let mk = '';
+  if (m === 'w' && r && r.soort === 'gerecht' && v) {
+    const h = herhaling(v, inp.dataset.d); if (h) mk += `<i class="mk-h" title="${esc(h)}">↻</i>`;
+    const c = dieetConflicten(v, inp.dataset.d, r);
+    if (c.length) mk += `<i class="mk-d" title="${esc(c.map(x => `${T('past_niet')} ${x.dieet.naam}${x.dieet.wat ? ' (' + x.dieet.wat + ')' : ''}: “${x.kw}”`).join('\n'))}">⚠</i>`;
+  }
+  cw.querySelector('.mk').innerHTML = mk;
+}
+function markeerAlles() { document.querySelectorAll('.cw').forEach(markeer); }
+
+/* ───────────── Desplegable de sugerencias ───────────── */
+const KZ = { inp: null, items: [], i: -1 };
+function opties(inp, q) {
+  const r = ROW[inp.dataset.r]; if (!r) return [];
+  const iso = inp.dataset.d, W = Number(CFG.herhaalDagen) || 0;
+  let items;
+  if (r.soort === 'gerecht') {
+    const neg = new Set((CFG.negeer || []).map(lc));
+    items = GER.filter(g => (q || g.actief !== false) && (!r.categorie || g.categorie === r.categorie) && !neg.has(lc(g.naam))).map(g => {
+      const it = { naam: g.naam, tags: g.tags, uit: g.actief === false };
+      if (iso && inp.dataset.m === 'w') { it.g = gebruik(g.naam, iso); it.conf = dieetConflicten(g.naam, iso, r); }
+      return it;
+    });
+  } else items = (EERDER[r.id] || []).map(n => ({ naam: n, eerder: true }));
+  if (q) items = items.filter(x => lc(x.naam).includes(q));
+  const score = x => (q && lc(x.naam).startsWith(q) ? 0 : 1) * 10 + (x.uit ? 5 : 0) + ((x.conf || []).length ? 4 : 0) + (x.g && x.g.recent ? 2 : 0);
+  items.sort((a, b) => score(a) - score(b) || (r.soort === 'gerecht' && a.g && b.g ? b.g.waard - a.g.waard : 0) || (r.soort === 'gerecht' ? a.naam.localeCompare(b.naam) : 0));
+  opties.totaal = items.length;
+  return items.slice(0, 80);
+}
+function openKeuze(inp) {
+  if (!OPEN() || inp.readOnly) return;
+  const r = ROW[inp.dataset.r]; if (!r) return;
+  const q = inp.dataset.typed ? lc(inp.value) : '';
+  KZ.inp = inp; KZ.items = opties(inp, q); KZ.i = -1; KZ.q = inp.value.trim();
+  const extra = [];
+  if (!q && inp.value.trim()) extra.push({ leeg: true });
+  if (r.soort === 'gerecht' && q && !GER.some(g => lc(g.naam) === q)) extra.push({ nieuw: true });
+  KZ.extra = extra;
+  tekenKeuze();
+}
+function tekenKeuze() {
+  const inp = KZ.inp, r = ROW[inp.dataset.r], box = $('keuze');
+  if (!KZ.items.length && !KZ.extra.length && r.soort !== 'gerecht') { box.hidden = true; return; }
+  const q = KZ.inp.dataset.typed ? lc(inp.value) : '';
+  const hl = n => { if (!q) return esc(n); const i = lc(n).indexOf(q); return i < 0 ? esc(n) : esc(n.slice(0, i)) + '<mark>' + esc(n.slice(i, i + q.length)) + '</mark>' + esc(n.slice(i + q.length)); };
+  const meta = x => {
+    if (x.conf && x.conf.length) return '⚠ ' + esc(x.conf.map(c => c.dieet.naam).join(', '));
+    if (!x.g) return x.eerder ? '' : esc(x.tags || '');
+    const p = [];
+    if (x.g.dv == null && x.g.dn == null) p.push(T('nooit'));
+    if (x.g.dv != null) p.push(T('geleden')(x.g.dv));
+    if (x.g.n > 1) p.push(x.g.n + '×');
+    if (x.g.dn != null && x.g.dn <= 60) p.push(T('over')(x.g.dn));
+    return esc(p.join(' · '));
+  };
+  let h = `<div class="kz-kop"><span>${esc(r.soort === 'gerecht' ? (CAT(r.categorie) || RL(r)) : RL(r))}</span><span>${r.soort === 'gerecht' ? T('n_ger')(opties.totaal || 0) : T('eerder_gebruikt')}</span></div>`;
+  let n = 0;
+  KZ.extra.filter(x => x.leeg).forEach(() => { h += `<div class="kz-i${KZ.i === n ? ' actief' : ''}" data-n="${n}"><span class="kz-n">${T('leeg_maken')}</span></div><div class="kz-sep"></div>`; n++; });
+  KZ.items.forEach(x => {
+    h += `<div class="kz-i${KZ.i === n ? ' actief' : ''}${x.g && x.g.recent ? ' recent' : ''}${x.conf && x.conf.length ? ' conf' : ''}" data-n="${n}">` +
+         `<span class="kz-n">${hl(x.naam)}</span><span class="kz-m">${meta(x)}</span></div>`; n++;
+  });
+  if (!KZ.items.length && r.soort === 'gerecht' && !q) h += `<div class="kz-leeg">${esc(T('geen_ger')(CAT(r.categorie)))}</div>`;
+  KZ.extra.filter(x => x.nieuw).forEach(() => {
+    h += `<div class="kz-sep"></div><div class="kz-i kz-nieuw${KZ.i === n ? ' actief' : ''}" data-n="${n}"><span class="kz-n">${esc(T('nieuw_ger')(inp.value.trim(), CAT(r.categorie)))}</span><span class="kz-m">${T('nieuw_ger_s')}</span></div>`; n++;
+  });
+  box.innerHTML = h; box.hidden = false;
+  box.querySelectorAll('.kz-i').forEach(el => el.addEventListener('mousedown', e => { e.preventDefault(); kies(+el.dataset.n); }));
+  plaatsKeuze();
+  const a = box.querySelector('.kz-i.actief'); if (a) a.scrollIntoView({ block: 'nearest' });
+}
+function plaatsKeuze() {
+  if (!KZ.inp) return;
+  const b = KZ.inp.getBoundingClientRect(), box = $('keuze');
+  const w = Math.max(b.width, 300), vh = window.innerHeight;
+  box.style.width = Math.min(w, window.innerWidth - 16) + 'px';
+  box.style.left = Math.max(8, Math.min(b.left, window.innerWidth - w - 8)) + 'px';
+  const onder = vh - b.bottom;
+  if (onder < 200 && b.top > onder) { box.style.top = ''; box.style.bottom = (vh - b.top + 4) + 'px'; box.style.maxHeight = Math.min(330, b.top - 12) + 'px'; }
+  else { box.style.bottom = ''; box.style.top = (b.bottom + 4) + 'px'; box.style.maxHeight = Math.min(330, onder - 12) + 'px'; }
+}
+window.addEventListener('scroll', plaatsKeuze, true);
+function sluitKeuze() { KZ.inp = null; $('keuze').hidden = true; }
+function alleKeuzes() { return KZ.extra.filter(x => x.leeg).map(() => ({ waarde: '' })).concat(KZ.items.map(x => ({ waarde: x.naam }))).concat(KZ.extra.filter(x => x.nieuw).map(() => ({ waarde: KZ.inp.value.trim() }))); }
+function kies(n) {
+  const inp = KZ.inp, l = alleKeuzes(); if (!inp || !l[n]) return;
+  inp.value = l[n].waarde; groei(inp); sluitKeuze(); inp.blur();
+}
+function keuzeToets(e, inp) {
+  if (e.key === 'Enter') { e.preventDefault(); if (KZ.inp === inp && KZ.i >= 0) kies(KZ.i); else { sluitKeuze(); inp.blur(); } return; }
+  if (KZ.inp !== inp || $('keuze').hidden) { if (e.key === 'ArrowDown' && OPEN()) { openKeuze(inp); } return; }
+  const n = alleKeuzes().length;
+  if (e.key === 'ArrowDown') { e.preventDefault(); KZ.i = Math.min(n - 1, KZ.i + 1); tekenKeuze(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); KZ.i = Math.max(-1, KZ.i - 1); tekenKeuze(); }
+  else if (e.key === 'Escape') { e.preventDefault(); inp.value = inp.dataset.oud || ''; sluitKeuze(); inp.blur(); }
+}
+
+/* ───────────── Ventana (modal) ───────────── */
+function venster(titel, html, knoppen) {
+  $('vtitel').innerHTML = titel; $('vinhoud').innerHTML = html;
+  const a = $('vacties'); a.innerHTML = '';
+  (knoppen || []).forEach(k => { const b = document.createElement('button'); b.className = 'knop' + (k.primair ? ' primair' : ''); b.innerHTML = k.t; b.onclick = k.fn; if (k.uit) b.disabled = true; a.appendChild(b); });
+  $('venster').classList.add('zicht');
+}
+function sluitVenster() { $('venster').classList.remove('zicht'); }
+$('venster').addEventListener('mousedown', e => { if (e.target.id === 'venster') sluitVenster(); });
+function sluitMeer() { $('meer').open = false; }
+document.addEventListener('click', e => { if (!e.target.closest('#meer')) $('meer').open = false; });
+
+/* ── ✨ Completar automáticamente ── */
+let AV = null;
+function openAanvullen() {
+  const D = T('dagen'), gr = zicht(r => r.soort === 'gerecht');
+  const dagen = WEEK.dias.map((d, i) => `<label><input type="checkbox" name="avd" value="${i}" checked> ${D[i]} ${kortD(d.iso)}</label>`).join('');
+  const rijen = groepen(gr).map(g => `<div class="vsub">${esc(SN(g.s))}</div><div class="vinkjes">` +
+    g.rijen.map(r => `<label><input type="checkbox" name="avr" value="${r.id}" checked> ${esc(RL(r))}</label>`).join('') + '</div>').join('');
+  venster(T('av_titel'), `<p class="uitleg">${T('av_uitleg')(CFG.herhaalDagen)}</p><div class="vsub">${T('av_dagen')}</div><div class="vinkjes">${dagen}</div>` +
+    `<div class="vsub" style="margin-top:4px">${T('av_rijen')}</div>${rijen}`,
+    [{ t: T('annuleren'), fn: sluitVenster }, { t: T('av_maak'), primair: true, fn: maakVoorstel }]);
+}
+// Platos posibles para una casilla, del mejor al peor
+function kandidaten(iso, r, inWeek) {
+  const dag = new Set((inWeek[iso] || []).map(lc));
+  return GER.filter(g => g.actief !== false && g.categorie === r.categorie && !dag.has(lc(g.naam)))
+    .map(g => ({ naam: g.naam, g: gebruik(g.naam, iso), conf: dieetConflicten(g.naam, iso, r), r: Math.random() }))
+    .filter(x => !x.conf.length)
+    .map(x => (x.s = x.g.waard * (0.75 + 0.5 * x.r) - (x.g.recent ? 10 : 0), x))   // un poco de azar para variar
+    .sort((a, b) => b.s - a.s);
+}
+function maakVoorstel() {
+  const dagen = [...document.querySelectorAll('input[name=avd]:checked')].map(x => +x.value);
+  const rijen = [...document.querySelectorAll('input[name=avr]:checked')].map(x => ROW[x.value]);
+  const histKopie = JSON.parse(JSON.stringify(HIST)), inWeek = {};
+  WEEK.dias.forEach(d => inWeek[d.iso] = []);
+  Object.keys(WEEK.basis).concat(Object.keys(WEEK.hand)).forEach(k => { const v = waarde(k); if (v) (inWeek[k.slice(0, 10)] = inWeek[k.slice(0, 10)] || []).push(v); });
+  const voorstel = [];
+  dagen.forEach(i => {
+    const iso = WEEK.dias[i].iso;
+    rijen.forEach(r => { for (let s = 1; s <= nVak(r); s++) {
+      const k = `${iso}|${r.id}|${s}`; if (waarde(k)) continue;
+      const c = kandidaten(iso, r, inWeek).slice(0, 12);
+      voorstel.push({ k, iso, r, s, c, kies: c.length ? c[0].naam : '', aan: !!c.length });
+      if (c.length) { (HIST[lc(c[0].naam)] = HIST[lc(c[0].naam)] || []).push(iso); inWeek[iso].push(c[0].naam); }
+    } });
+  });
+  HIST = histKopie;
+  if (!voorstel.length) { venster(T('av_titel'), `<p class="uitleg">${T('av_niets')}</p>`, [{ t: T('av_terug'), fn: openAanvullen }, { t: 'OK', primair: true, fn: sluitVenster }]); return; }
+  AV = voorstel; tekenVoorstel();
+}
+function tekenVoorstel() {
+  const D = T('dagenKort');
+  const n = AV.filter(x => x.aan && x.kies).length;
+  const h = `<div class="tabelwrap"><table class="lijst"><tr><th></th><th>${T('av_dag')}</th><th>${T('av_rij')}</th><th>${T('av_voorstel')}</th></tr>` + AV.map((x, i) => {
+    const dI = WEEK.dias.findIndex(d => d.iso === x.iso);
+    const opt = x.c.map(c => `<option value="${esc(c.naam)}"${c.naam === x.kies ? ' selected' : ''}>${esc(c.naam)} — ${c.g.dv == null && c.g.dn == null ? T('nooit') : c.g.dv != null ? T('geleden')(c.g.dv) : T('over')(c.g.dn)}${c.g.recent ? ' ↻' : ''}</option>`).join('');
+    return `<tr${x.aan ? '' : ' class="uit"'}><td class="c"><input type="checkbox"${x.aan ? ' checked' : ''}${x.c.length ? '' : ' disabled'} onchange="AV[${i}].aan=this.checked;tekenVoorstel()"></td>` +
+      `<td>${D[dI]} ${kortD(x.iso)}</td><td>${esc(RL(x.r))}${nVak(x.r) > 1 ? ' ' + x.s : ''}</td>` +
+      `<td>${x.c.length ? `<select onchange="AV[${i}].kies=this.value">${opt}</select>` : `<i style="color:#8a6b75">${T('av_geen')}</i>`}</td></tr>`;
+  }).join('') + '</table></div>';
+  venster(T('av_titel'), (AV.every(x => !x.c.length) ? `<p class="noot">${T('av_nogeen')}</p>` : '') + h,
+    [{ t: T('av_terug'), fn: openAanvullen }, { t: T('av_toepassen')(n), primair: true, uit: !n, fn: pasVoorstelToe }]);
+}
+async function pasVoorstelToe() {
+  const lijst = AV.filter(x => x.aan && x.kies).map(x => [x.k, x.kies]);
+  sluitVenster(); melding(T('bezig'));
+  const w = await apiW('apiSaveBatch', lijst);
+  zetWeek(w, w.dias[DAG].iso); melding(T('av_klaar')(lijst.length));
+}
+
+/* ── Copiar semana ── */
+function openKopieer() {
+  const N = WEEK.rotWeken || CFG.rotatie.weken;
+  venster(T('kop_titel'), `<p class="uitleg">${T('kop_uitleg')}</p><div class="velden"><label class="veld"><b>${T('kop_bron')}</b>` +
+    `<input type="date" id="kopdatum" value="${plusD(WEEK.lunes, -7)}"></label></div>` +
+    `<div class="acties"><button class="knop" onclick="$('kopdatum').value=plusD(WEEK.lunes,-7)">${T('kop_vorige')}</button>` +
+    `<button class="knop" onclick="$('kopdatum').value=plusD(WEEK.lunes,-7*${N})">${T('kop_rot')(N)}</button>` +
+    `<button class="knop" onclick="$('kopdatum').value=plusD(WEEK.lunes,-364)">${T('kop_jaar')}</button></div>`,
+    [{ t: T('annuleren'), fn: sluitVenster }, { t: T('kop_doe'), primair: true, fn: async () => {
+      const bron = $('kopdatum').value; if (!bron) return;
+      sluitVenster(); melding(T('bezig'));
+      const w = await apiW('apiKopieer', WEEK.lunes, bron); zetWeek(w, w.dias[DAG].iso); melding(T('gekopieerd'));
+    } }]);
+}
+/* ── Guardar como semana de rotación ── */
+function openNaarRot() {
+  const N = CFG.rotatie.weken;
+  if (!CFG.rotatie.start) { melding(T('rot_geen'), true); return; }
+  const opt = [...Array(N)].map((_, i) => `<option value="${i + 1}"${i + 1 === (WEEK.rotNr || 1) ? ' selected' : ''}>${T('nr_kies')} ${i + 1}</option>`).join('');
+  venster(T('nr_titel'), `<p class="uitleg">${T('nr_uitleg')}</p><div class="velden"><label class="veld"><b>${T('nr_kies')}</b><select id="nrkies">${opt}</select></label></div>`,
+    [{ t: T('annuleren'), fn: sluitVenster }, { t: T('nr_doe'), primair: true, fn: async () => {
+      const nr = +$('nrkies').value; sluitVenster(); melding(T('bezig'));
+      const w = await apiW('apiNaarRotatie', WEEK.lunes, nr); zetWeek(w, w.dias[DAG].iso); ROT = null; melding(T('nr_klaar')(nr));
+    } }]);
+}
+async function herstelWeek() {
+  const n = Object.keys(WEEK.hand).length;
+  if (!n) { melding(T('geen_wijz')); return; }
+  if (!confirm(T('vraag_herstel')(n))) return;
+  melding(T('bezig'));
+  const w = await apiW('apiHerstelWeek', WEEK.lunes); zetWeek(w, w.dias[DAG].iso); melding(T('hersteld'));
+}
+
+/* ───────────── Menú rotativo ───────────── */
+let ROT = null, ROTWEEK = 1;
+async function laadRot() {
+  $('rottabel').innerHTML = `<div class="laden">${T('laden')}</div>`;
+  ROT = await api('apiRotatie');
+  if (!ROTWEEK || ROTWEEK > ROT.weken) ROTWEEK = ROT.nr || 1;
+  tekenRot();
+}
+function tekenRot() {
+  $('rotinfo').innerHTML = ROT.start ? T('rot_info')(langD(ROT.start), ROT.weken, ROT.nr) : T('rot_geen');
+  $('rotpills').innerHTML = [...Array(ROT.weken)].map((_, i) => `<button class="${i + 1 === ROTWEEK ? 'actief' : ''}${i + 1 === ROT.nr ? ' nu' : ''}" onclick="ROTWEEK=${i + 1};tekenRot()">${T('week')} ${i + 1}</button>`).join('');
+  const dagen = T('dagen').map(d => ({ iso: null, kop: d }));
+  $('rottabel').innerHTML = '<div class="scroll">' + gridHtml({ titel: T('week') + ' ' + ROTWEEK, dagen,
+    rijen: zicht(r => !isAuto(r)), key: (i, r, s) => `${ROTWEEK}|${i}|${r.id}|${s}`, val: k => ROT.map[k] || '', m: 'r' }) + '</div>';
+  bindCellen($('rottabel'));
+}
+
+/* ───────────── Platos ───────────── */
+let GLIJST = null, GSORT = 'cat';
+async function laadGerechten() {
+  $('gtabel').innerHTML = `<tr><td class="laden">${T('laden')}</td></tr>`;
+  vulCatFilter();
+  GLIJST = await api('apiGerechten'); tekenGerechten();
+}
+function vulCatFilter() {
+  const cats = CFG.categorieen, oud = $('gcat').value;
+  $('gcat').innerHTML = `<option value="">${T('alle_cat')}</option>` + cats.map(c => `<option value="${esc(c)}">${esc(CAT(c))}</option>`).join('') + `<option value="__geen">${T('geen_cat')}</option>`;
+  $('gcat').value = oud;
+}
+const relD = iso => { if (!iso) return '—'; const n = verschil(iso, VANDAAG); return n >= 0 ? T('geleden')(n) : T('over')(-n); };
+function tekenGerechten() {
+  if (!GLIJST) return;
+  const q = lc($('gzoek').value), cat = $('gcat').value, ina = $('ginactief').checked, K = T('gkop');
+  const cats = CFG.categorieen;
+  let l = GLIJST.map((g, i) => Object.assign({ i }, g)).filter(g => (ina || g.actief) && (!q || lc(g.naam + ' ' + g.tags + ' ' + g.notitie).includes(q)) &&
+    (!cat || (cat === '__geen' ? !cats.includes(g.categorie) : g.categorie === cat)));
+  const ci = c => { const i = cats.indexOf(c); return i < 0 ? 99 : i; };
+  const S = { cat: (a, b) => ci(a.categorie) - ci(b.categorie) || a.naam.localeCompare(b.naam), naam: (a, b) => a.naam.localeCompare(b.naam),
+              n: (a, b) => b.n - a.n, laatst: (a, b) => (a.laatst || '0') < (b.laatst || '0') ? -1 : 1 };
+  l.sort(S[GSORT] || S.cat);
+  $('ginfo').textContent = T('n_ger')(l.length);
+  const th = (k, s) => `<th${s ? ` class="sorteer" onclick="GSORT='${s}';tekenGerechten()"` : ''}>${K[k]}${GSORT === s ? ' ▾' : ''}</th>`;
+  let h = `<tr>${th('naam', 'naam')}${th('cat', 'cat')}${th('tags')}${th('notitie')}${th('n', 'n')}${th('laatst', 'laatst')}${th('volgende')}<th class="c">${K.actief}</th><th></th></tr>`;
+  let vorige = null;
+  l.forEach(g => {
+    if (GSORT === 'cat' && g.categorie !== vorige) { vorige = g.categorie; h += `<tr class="groep"><td colspan="9">${esc(g.categorie ? CAT(g.categorie) : T('geen_cat'))}</td></tr>`; }
+    const link = /^https?:\/\//.test(g.notitie) ? `<a class="linkje" href="${esc(g.notitie)}" target="_blank" rel="noopener" data-altijd="1">🔗</a>` : '';
+    h += `<tr data-i="${g.i}"${g.actief ? '' : ' class="uit"'}><td><input type="text" class="gn" value="${esc(g.naam)}"></td>` +
+      `<td><select class="gc">${cats.concat(cats.includes(g.categorie) ? [] : [g.categorie]).map(c => `<option value="${esc(c)}"${c === g.categorie ? ' selected' : ''}>${esc(CAT(c))}</option>`).join('')}</select></td>` +
+      `<td><input type="text" class="gt" value="${esc(g.tags)}" placeholder="${T('tags_ph')}"></td>` +
+      `<td style="display:flex;align-items:center"><input type="text" class="gno" value="${esc(g.notitie)}">${link}</td>` +
+      `<td class="num">${g.n || ''}</td><td class="num">${relD(g.laatst)}</td><td class="num">${g.volgende ? relD(g.volgende) : ''}</td>` +
+      `<td class="c"><input type="checkbox" class="ga"${g.actief ? ' checked' : ''}></td><td><button class="del" title="${T('vraag_weg')}">✕</button></td></tr>`;
+  });
+  $('gtabel').innerHTML = h;
+  $('gtabel').querySelectorAll('tr[data-i]').forEach(tr => {
+    tr.querySelectorAll('input, select').forEach(el => el.addEventListener('change', () => bewaarGerecht(tr)));
+    tr.querySelector('.del').addEventListener('click', () => metPin(() => wegGerecht(+tr.dataset.i)));
+  });
+  pasZonesToe();
+}
+function nieuwGerecht() {
+  if (!OPEN()) return;
+  const cat = $('gcat').value && $('gcat').value !== '__geen' ? $('gcat').value : (CFG.categorieen[0] || '');
+  GLIJST.unshift({ naam: '', categorie: cat, tags: '', notitie: '', actief: true, n: 0, laatst: '', volgende: '', nieuw: true });
+  $('gzoek').value = ''; GSORT = GSORT === 'cat' ? 'cat' : GSORT; tekenGerechten();
+  const tr = $('gtabel').querySelector('tr[data-i="0"]'); if (tr) tr.querySelector('.gn').focus();
+}
+async function bewaarGerecht(tr) {
+  const g = GLIJST[+tr.dataset.i]; if (!g) return;
+  const nw = { naam: tr.querySelector('.gn').value.trim(), categorie: tr.querySelector('.gc').value, tags: tr.querySelector('.gt').value.trim(),
+               notitie: tr.querySelector('.gno').value.trim(), actief: tr.querySelector('.ga').checked };
+  if (!nw.naam) return;
+  let hernoem = false;
+  if (g.naam && nw.naam !== g.naam && g.n > 0) hernoem = confirm(T('vraag_hernoem')(g.naam, nw.naam, g.n));
+  try {
+    GLIJST = await apiW('apiSaveGerecht', g.naam, nw, hernoem);
+    GER = GLIJST.map(x => ({ naam: x.naam, categorie: x.categorie, tags: x.tags, actief: x.actief }));
+    tekenGerechten(); melding(T('opgeslagen'));
+  } catch (e) { tekenGerechten(); }
+}
+async function wegGerecht(i) {
+  const g = GLIJST[i];
+  if (!g.naam) { GLIJST.splice(i, 1); tekenGerechten(); return; }
+  if (!confirm(T('vraag_weg_ger')(g.naam))) return;
+  GLIJST = await apiW('apiDelGerecht', g.naam);
+  GER = GLIJST.map(x => ({ naam: x.naam, categorie: x.categorie, tags: x.tags, actief: x.actief }));
+  tekenGerechten(); melding(T('verwijderd'));
+}
+
+/* ───────────── Dietas ───────────── */
+function tekenDietenKop() { $('dkop').innerHTML = T('dkop').map((x, i) => `<th${i >= 5 && i <= 7 ? ' class="c"' : ''}${i === 1 ? ' style="width:26%"' : ''}>${x}</th>`).join(''); }
+async function laadDieten() {
+  tekenDietenKop();
+  $('drijen').innerHTML = `<tr><td colspan="9" class="laden">${T('laden')}</td></tr>`;
+  const l = await api('apiDieten');
+  $('drijen').innerHTML = ''; l.forEach(dieetRij); filterDieten();
+}
+function dieetRij(x) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="text" class="dn" value="${esc(x.naam)}" style="min-width:90px"></td><td><input type="text" class="dw" value="${esc(x.wat)}"></td>` +
+    `<td><input type="text" class="dv" value="${esc(x.vermijd)}" placeholder="${T('vermijd_ph')}"></td>` +
+    `<td><input type="date" class="dva" value="${x.van || ''}"></td><td><input type="date" class="dto" value="${x.tot || ''}"></td>` +
+    ['wm', 'bm', 'ontbijt'].map(m => `<td class="c"><input type="checkbox" class="d${m}"${x[m] ? ' checked' : ''}></td>`).join('') +
+    `<td><button class="del" onclick="this.closest('tr').remove();filterDieten()">✕</button></td>`;
+  tr.querySelectorAll('input').forEach(i => i.addEventListener('change', filterDieten));
+  $('drijen').appendChild(tr); pasZonesToe();
+  if (!x.naam && !x.wat) tr.querySelector('.dn').focus();
+}
+function filterDieten() {
+  const toon = $('dafgelopen').checked; let n = 0;
+  $('drijen').querySelectorAll('tr').forEach(tr => {
+    const van = tr.querySelector('.dva').value, tot = tr.querySelector('.dto').value;
+    const nu = (!van || van <= VANDAAG) && (!tot || VANDAAG <= tot), weg = tot && tot < VANDAAG;
+    tr.classList.toggle('nu', nu); tr.classList.toggle('uit', !!weg); if (nu) n++;
+    tr.style.display = weg && !toon ? 'none' : '';
+  });
+  $('dinfo').textContent = T('n_dieet')(n);
+}
+async function bewaarDieten() {
+  const l = [...$('drijen').querySelectorAll('tr')].map(tr => ({ naam: tr.querySelector('.dn').value, wat: tr.querySelector('.dw').value, vermijd: tr.querySelector('.dv').value,
+    van: tr.querySelector('.dva').value, tot: tr.querySelector('.dto').value, wm: tr.querySelector('.dwm').checked, bm: tr.querySelector('.dbm').checked, ontbijt: tr.querySelector('.dontbijt').checked }));
+  const res = await apiW('apiSaveDieten', l);
+  $('drijen').innerHTML = ''; res.forEach(dieetRij); filterDieten(); melding(T('dieet_opgeslagen'));
+}
+
+/* ───────────── Calendario ───────────── */
+let KALEXTERN = false;
+async function laadKal() {
+  $('kalkop').innerHTML = T('kal_kop').map((x, i) => `<th${i === 4 ? ' style="width:34%"' : ''}>${x}</th>`).join('');
+  $('kalrijen').innerHTML = `<tr><td colspan="8" class="laden">${T('laden')}</td></tr>`;
+  const k = await api('apiKalender');
+  KALEXTERN = !!k.extern;
+  $('kalextern').hidden = !KALEXTERN; $('kalextern').textContent = T('kal_extern') + (k.fout ? ' (' + k.fout + ')' : '');
+  $('kalacties').hidden = KALEXTERN; $('kalzone').classList.toggle('pin-zone', !KALEXTERN);
+  $('kalrijen').innerHTML = ''; k.rijen.forEach(kalRij);
+  if (KALEXTERN) $('kalrijen').querySelectorAll('input, select, button').forEach(el => el.disabled = true);
+}
+function kalRij(k) {
+  const tr = document.createElement('tr');
+  const huis = `<option value="">${esc(T('huis_std')(CFG.kalenderHuis === '*' ? T('huis_alle') : CFG.kalenderHuis))}</option><option value="*"${k.huis === '*' ? ' selected' : ''}>${T('huis_alle')}</option>` +
+    CFG.huizen.map(h => `<option${lc(k.huis) === lc(h) ? ' selected' : ''}>${esc(h)}</option>`).join('');
+  tr.innerHTML = `<td><input type="date" class="b" value="${k.begin || ''}"></td><td><input type="time" class="bt" value="${k.beginTijd || ''}"></td>` +
+    `<td><input type="date" class="e" value="${k.eind || ''}"></td><td><input type="time" class="et" value="${k.eindTijd || ''}"></td>` +
+    `<td><input type="text" class="a" value="${esc(k.activiteit)}"></td><td><input type="text" class="o" value="${esc(k.org)}" style="width:60px"></td>` +
+    `<td><select class="h">${huis}</select></td><td><button class="del" onclick="this.closest('tr').remove()">✕</button></td>`;
+  $('kalrijen').appendChild(tr); if (!KALEXTERN) pasZonesToe();
+  if (!k.begin && !KALEXTERN) tr.querySelector('.b').focus();
+}
+/* ── Importar la exportación del calendario (.xlsx) ── */
+function laadXlsx() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, fout) => { const s = document.createElement('script');
+    s.src = 'https:\/\/cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = fout; document.head.appendChild(s); });
+}
+function xlsDatum(v) {
+  if (typeof v === 'number') { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+  const s = String(v || '').trim(); let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);
+  return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : '';
+}
+function xlsTijd(v) {
+  if (typeof v === 'number') { const mi = Math.round((v % 1) * 1440); return String(Math.floor(mi / 60)).padStart(2, '0') + ':' + String(mi % 60).padStart(2, '0'); }
+  const m = String(v || '').trim().match(/^(\d{1,2})[:.](\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : '';
+}
+async function importeerKal(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    melding(T('bezig')); await laadXlsx();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+    const hr = rows.findIndex((r, i) => i < 10 && r.some(h => /^(start date|begindatum)/i.test(String(h).trim())));
+    if (hr < 0) throw new Error(T('kal_geen_kop'));
+    const head = rows[hr].map(h => String(h).trim().toLowerCase());
+    const col = (...n) => head.findIndex(h => n.some(x => h.indexOf(x) === 0));
+    const c = { b: col('start date', 'begindatum'), bt: col('start time', 'begintijd'), e: col('end date', 'einddatum'), et: col('end time', 'eindtijd'),
+                a: col('activity', 'activiteit'), o: col('attendants', 'org') };
+    const lijst = rows.slice(hr + 1).map(r => {
+      const a = String(r[c.a] || '').replace(/\s+/g, ' ').trim(), o = c.o >= 0 ? String(r[c.o] || '').trim() : '';
+      return { begin: xlsDatum(r[c.b]), beginTijd: xlsTijd(r[c.bt]), eind: xlsDatum(r[c.e]), eindTijd: xlsTijd(r[c.et]),
+               activiteit: a + (o && head[c.o].indexOf('attendants') === 0 ? ' ' + o : ''), org: o, huis: '' };   // todas son de la casa por defecto (ZW)
+    }).filter(x => x.begin && x.activiteit);
+    if (!lijst.length) throw new Error(T('kal_geen_kop'));
+    const van = lijst.reduce((m, x) => x.begin < m ? x.begin : m, lijst[0].begin), tot = lijst.reduce((m, x) => (x.eind || x.begin) > m ? (x.eind || x.begin) : m, '');
+    if (!confirm(T('kal_vraag_import')(lijst.length, langD(van), langD(tot)))) { melding(''); return; }
+    const k = await apiW('apiImportKalender', lijst, van, tot);
+    $('kalrijen').innerHTML = ''; k.rijen.forEach(kalRij); melding(T('kal_geimporteerd')(lijst.length));
+    if (WEEK) laadWeek(WEEK.lunes);
+  } catch (e) { melding(T('fout') + ': ' + (e.message || e), true); }
+}
+async function bewaarKal() {
+  const rijen = [...$('kalrijen').querySelectorAll('tr')].map(tr => ({ begin: tr.querySelector('.b').value, beginTijd: tr.querySelector('.bt').value,
+    eind: tr.querySelector('.e').value, eindTijd: tr.querySelector('.et').value, activiteit: tr.querySelector('.a').value.trim(),
+    org: tr.querySelector('.o').value.trim(), huis: tr.querySelector('.h').value }));
+  const k = await apiW('apiSaveKalender', rijen);
+  $('kalrijen').innerHTML = ''; k.rijen.forEach(kalRij); melding(T('kal_opgeslagen'));
+}
+
+/* ───────────── Ajustes ───────────── */
+let CE = null, CE_VUIL = false;
+function laadInst() { CE = JSON.parse(JSON.stringify(CFG)); CE.nieuwePin = ''; CE_VUIL = false; tekenInst(); }
+const slug = s => lc(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'rij';
+function zetCE(pad, v) {
+  const p = pad.split('.'); let o = CE;
+  for (let i = 0; i < p.length - 1; i++) o = o[p[i]];
+  o[p[p.length - 1]] = v; CE_VUIL = true;
+}
+function tekenInst() {
+  const c = CE, M = T('maaltijd'), S = T('soorten');
+  const veld = (lbl, html, sub) => `<label class="veld"><b>${lbl}</b>${html}${sub ? `<small>${sub}</small>` : ''}</label>`;
+  const inp = (pad, v, type, extra) => `<input type="${type || 'text'}" value="${esc(v)}" onchange="zetCE('${pad}', this.type==='number'?+this.value:this.value)"${extra || ''}>`;
+  let h = `<div class="kaart"><h2>${T('inst_alg')}</h2><div class="velden">` +
+    veld(T('inst_titel'), inp('titel', c.titel)) +
+    veld(T('inst_paginas'), `<div style="display:flex;gap:6px">${inp('paginas.0', c.paginas[0] || '')}${inp('paginas.1', c.paginas[1] || '')}</div>`, T('inst_paginas_s')) +
+    veld(T('inst_herhaal'), inp('herhaalDagen', c.herhaalDagen, 'number', ' min="0" max="90"'), T('inst_herhaal_s')) +
+    veld(T('inst_rot_weken'), inp('rotatie.weken', c.rotatie.weken, 'number', ' min="1" max="12"')) +
+    veld(T('inst_rot_start'), inp('rotatie.start', c.rotatie.start, 'date')) +
+    veld(T('inst_huizen'), `<input type="text" value="${esc(c.huizen.join(', '))}" onchange="zetCE('huizen', this.value.split(',').map(s=>s.trim()).filter(Boolean));tekenInst()">`, T('inst_huizen_s')) +
+    veld(T('inst_cats'), `<input type="text" value="${esc(c.categorieen.join(', '))}" onchange="zetCE('categorieen', this.value.split(',').map(s=>s.trim()).filter(Boolean));tekenInst()">`, T('inst_huizen_s')) +
+    veld(T('inst_negeer'), `<input type="text" value="${esc((c.negeer || []).join(', '))}" onchange="zetCE('negeer', this.value.split(',').map(s=>s.trim()).filter(Boolean))">`, T('inst_negeer_s')) +
+    veld(T('inst_kalid'), inp('kalenderId', c.kalenderId), T('inst_kalid_s')) +
+    veld(T('inst_kalhuis'), `<select onchange="zetCE('kalenderHuis', this.value)">${c.huizen.concat(['*']).map(x => `<option value="${esc(x)}"${x === c.kalenderHuis ? ' selected' : ''}>${esc(x === '*' ? T('huis_alle') : x)}</option>`).join('')}</select>`) +
+    veld(T('inst_vak'), `<select onchange="zetCE('vakanties', this.value==='1')"><option value="0">—</option><option value="1"${c.vakanties ? ' selected' : ''}>✓</option></select>`) +
+    veld(T('inst_pin'), `<input type="password" inputmode="numeric" maxlength="8" value="${esc(c.nieuwePin || '')}" onchange="zetCE('nieuwePin', this.value.trim())">`, T('inst_pin_s')) +
+    '</div></div>';
+  // Nombres en español: título, hojas y categorías
+  const ce = c.categorieenEs = c.categorieenEs || {};
+  h += `<div class="kaart"><h2>${T('inst_es')}</h2><p class="uitleg">${T('inst_es_s')}</p><div class="velden">` +
+    veld(T('inst_titel_es'), `<input type="text" value="${esc(c.titelEs || '')}" placeholder="${esc(c.titel)}" onchange="zetCE('titelEs', this.value.trim())">`) +
+    veld(T('inst_paginas_es'), `<div style="display:flex;gap:6px">${[0, 1].map(j => `<input type="text" value="${esc((c.paginasEs || [])[j] || '')}" placeholder="${esc(c.paginas[j] || '')}" onchange="zetCE('paginasEs', Object.assign([], CE.paginasEs || [], {${j}: this.value.trim()}))">`).join('')}</div>`) +
+    c.categorieen.map(k => veld(esc(k) + ' → ES', `<input type="text" value="${esc(ce[k] || '')}" placeholder="${esc(k)}" onchange="CE.categorieenEs[${JSON.stringify(k).replace(/"/g, '&quot;')}] = this.value.trim(); CE_VUIL = true">`)).join('') +
+    '</div></div>';
+  // Secciones
+  h += `<div class="kaart"><h2>${T('inst_secties')}</h2><p class="uitleg">${T('inst_secties_s')}</p><div class="tabelwrap"><table class="lijst"><tr>${T('sec_kop').map(x => `<th>${x}</th>`).join('')}</tr>` +
+    c.secties.map((s, i) => `<tr><td><input type="text" value="${esc(s.naam)}" onchange="zetCE('secties.${i}.naam', this.value)"></td>` +
+      `<td><input type="text" value="${esc(s.naam_es || '')}" placeholder="${esc(s.naam)}" onchange="zetCE('secties.${i}.naam_es', this.value.trim())"></td>` +
+      `<td><input type="text" value="${esc(s.tijd)}" onchange="zetCE('secties.${i}.tijd', this.value)"></td>` +
+      `<td><input type="color" value="${esc(s.kleur || '#eeeeee')}" onchange="zetCE('secties.${i}.kleur', this.value)"></td>` +
+      `<td><select onchange="zetCE('secties.${i}.maaltijd', this.value)">${Object.keys(M).map(m => `<option value="${m}"${m === (s.maaltijd || '') ? ' selected' : ''}>${M[m]}</option>`).join('')}</select></td>` +
+      `<td class="pijlen" style="white-space:nowrap"><button onclick="schuif('secties',${i},-1)">▲</button><button onclick="schuif('secties',${i},1)">▼</button><button class="del" onclick="wegSectie(${i})">✕</button></td></tr>`).join('') +
+    `</table></div><div class="acties"><button class="knop" onclick="nieuweSectie()">${T('sec_toevoegen')}</button></div></div>`;
+  // Filas
+  h += `<div class="kaart"><h2>${T('inst_rijen')}</h2><p class="uitleg">${T('inst_rijen_s')}</p><div class="tabelwrap"><table class="lijst"><tr>${T('rij_kop').map((x, i) => `<th${i >= 5 && i <= 7 ? ' class="c"' : ''}>${x}</th>`).join('')}</tr>`;
+  c.rijen.forEach((r, i) => {
+    const sub = r.soort === 'gerecht'
+      ? `<select onchange="zetCE('rijen.${i}.categorie', this.value)">${c.categorieen.concat(c.categorieen.includes(r.categorie) ? [] : [r.categorie]).map(x => `<option${x === r.categorie ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`
+      : r.soort === 'activiteit' ? `<select onchange="zetCE('rijen.${i}.huis', this.value)">${c.huizen.map(x => `<option${x === r.huis ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '';
+    h += `<tr${r.zicht === false ? ' class="uit"' : ''}><td><input type="text" value="${esc(r.label)}" onchange="zetCE('rijen.${i}.label', this.value)" style="min-width:150px"></td>` +
+      `<td><input type="text" value="${esc(r.label_es || '')}" placeholder="${esc(r.label)}" onchange="zetCE('rijen.${i}.label_es', this.value.trim())" style="min-width:140px"></td>` +
+      `<td><select onchange="zetCE('rijen.${i}.sectie', this.value)">${c.secties.map(s => `<option value="${s.id}"${s.id === r.sectie ? ' selected' : ''}>${esc(s.naam)}</option>`).join('')}</select></td>` +
+      `<td><select onchange="zetSoort(${i}, this.value)">${Object.keys(S).map(k => `<option value="${k}"${k === r.soort ? ' selected' : ''}>${S[k]}</option>`).join('')}</select></td>` +
+      `<td>${sub}</td>` +
+      `<td class="c">${isAuto(r) ? '1' : `<input type="number" min="1" max="6" value="${r.aantal || 1}" style="width:64px" onchange="zetCE('rijen.${i}.aantal', Math.max(1, +this.value || 1))">`}</td>` +
+      `<td class="c"><select onchange="zetCE('rijen.${i}.pagina', +this.value)" style="width:70px">${[1, 2, 3].map(p => `<option${p === (Number(r.pagina) || 1) ? ' selected' : ''}>${p}</option>`).join('')}</select></td>` +
+      `<td class="c"><input type="checkbox"${r.zicht === false ? '' : ' checked'} onchange="zetCE('rijen.${i}.zicht', this.checked);tekenInst()"></td>` +
+      `<td><input type="text" value="${esc(r.imp || '')}" onchange="zetCE('rijen.${i}.imp', this.value)" style="min-width:140px"></td>` +
+      `<td class="pijlen" style="white-space:nowrap"><button onclick="schuif('rijen',${i},-1)">▲</button><button onclick="schuif('rijen',${i},1)">▼</button><button class="del" onclick="wegRij(${i})">✕</button></td></tr>`;
+  });
+  h += `</table></div><div class="acties"><button class="knop" onclick="nieuweRij()">${T('rij_toevoegen')}</button></div></div>`;
+  h += `<div class="acties" style="position:sticky;bottom:12px;background:var(--creme);padding:10px 0"><button class="knop primair" onclick="metPin(bewaarInst)">${T('opslaan')}</button>` +
+       `<button class="knop" onclick="metPin(standaardInst)">${T('inst_standaard')}</button></div>`;
+  $('instinhoud').innerHTML = h; pasZonesToe();
+}
+function schuif(lijst, i, d) { const l = CE[lijst], j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; CE_VUIL = true; tekenInst(); }
+function zetSoort(i, s) { const r = CE.rijen[i]; r.soort = s; if (s === 'gerecht' && !r.categorie) r.categorie = CE.categorieen[0] || ''; if (s === 'activiteit' && !r.huis) r.huis = CE.huizen[0] || ''; CE_VUIL = true; tekenInst(); }
+function nieuweRij() {
+  let id = 'rij', n = 1; while (CE.rijen.some(r => r.id === id + n)) n++;
+  CE.rijen.push({ id: id + n, label: T('nieuwe_rij'), sectie: (CE.secties[0] || {}).id || '', soort: 'tekst', categorie: '', huis: '', aantal: 1, pagina: 1, zicht: true, imp: '' });
+  CE_VUIL = true; tekenInst();
+}
+function wegRij(i) { if (!confirm(T('vraag_weg_rij')(CE.rijen[i].label))) return; CE.rijen.splice(i, 1); CE_VUIL = true; tekenInst(); }
+function nieuweSectie() {
+  let n = 1; while (CE.secties.some(s => s.id === 'sec' + n)) n++;
+  CE.secties.push({ id: 'sec' + n, naam: T('nieuwe_sec'), tijd: '', kleur: '#eeeeee', maaltijd: '' }); CE_VUIL = true; tekenInst();
+}
+function wegSectie(i) {
+  if (CE.secties.length < 2 || !confirm(T('vraag_weg_sec'))) return;
+  const id = CE.secties[i].id; CE.secties.splice(i, 1);
+  CE.rijen.forEach(r => { if (r.sectie === id) r.sectie = CE.secties[0].id; }); CE_VUIL = true; tekenInst();
+}
+async function bewaarInst() {
+  CE.rijen.forEach(r => { if (r.soort === 'gerecht' && r.categorie && !CE.categorieen.includes(r.categorie)) CE.categorieen.push(r.categorie); });
+  const d = await apiW('apiSaveConfig', CE);
+  zetInit(d); laadInst(); melding(T('inst_opgeslagen'));
+}
+async function standaardInst() {
+  if (!confirm(T('vraag_standaard'))) return;
+  const s = await api('apiStandaard');
+  ['secties', 'rijen', 'categorieen', 'paginas', 'huizen', 'negeer', 'titelEs', 'paginasEs', 'categorieenEs'].forEach(k => CE[k] = s[k]); CE_VUIL = true; tekenInst();
+}
+
+/* ───────────── Inicio ───────────── */
+function zetInit(d) {
+  zetCfg(d.cfg); VANDAAG = d.vandaag; GER = d.gerechten || []; EERDER = d.eerder || {};
+  document.title = TITEL();
+}
+pasTaalToe();
+api('apiInit').then(d => { zetInit(d); pasTaalToe(); laadWeek(VANDAAG); });
+</script>
+</body>
+</html>
